@@ -1169,17 +1169,17 @@ function minigamePomodoro() {
       btnEl.style.display = 'none';
       statusEl.textContent = 'Working... (sped up for demo)';
 
-      let elapsed = 0;
-      const total = 25; // seconds (representing 25 min, sped up)
+      let remainSec = 25 * 60; // 25 minutes in seconds
+      const totalSec = remainSec;
+      const tick = 100; // speed up: each tick = 100 seconds of real time
       const interval = setInterval(() => {
-        elapsed++;
-        const remain = total - elapsed;
-        const min = Math.floor(remain * 60 / total);
-        const sec = Math.floor((remain * 60 / total - min) * 60);
+        remainSec = Math.max(0, remainSec - tick);
+        const min = Math.floor(remainSec / 60);
+        const sec = remainSec % 60;
         timeEl.textContent = `${min}:${sec.toString().padStart(2, '0')}`;
-        ringEl.style.transform = `rotate(${(elapsed / total) * 360}deg)`;
+        ringEl.style.transform = `rotate(${((totalSec - remainSec) / totalSec) * 360}deg)`;
 
-        if (elapsed >= total) {
+        if (remainSec <= 0) {
           clearInterval(interval);
           Audio.ding();
           pomoCount++;
