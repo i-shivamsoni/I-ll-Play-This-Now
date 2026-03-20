@@ -1,0 +1,2288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>The Monkey's Redemption</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;background:#0a0a1a;overflow:hidden;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;touch-action:manipulation}
+#game{width:800px;height:600px;margin:auto;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(var(--scale,1));overflow:hidden;background:#1a1a2e;border-radius:8px;box-shadow:0 0 60px rgba(0,0,0,.5)}
+#bg{position:absolute;inset:0;transition:background 1.5s ease;background:linear-gradient(180deg,#1a1a2e 0%,#16213e 100%)}
+#dark-overlay{position:absolute;inset:0;background:rgba(0,0,0,0);transition:background .8s;pointer-events:none;z-index:2}
+#fx-overlay{position:absolute;inset:0;opacity:0;pointer-events:none;z-index:90;transition:opacity .15s}
+#flash-overlay{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:91;transition:opacity .1s}
+
+/* Title Screen */
+#title-screen{position:absolute;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#0f1a2e 0%,#1a2e4a 50%,#1e4060 100%);cursor:pointer;transition:opacity .8s}
+#title-screen h1{font-size:38px;color:#4CAF50;text-shadow:0 0 30px rgba(76,175,80,.3);margin-bottom:8px;letter-spacing:-1px}
+#title-screen h2{font-size:16px;color:#8899aa;font-weight:400;margin-bottom:8px}
+#title-screen .subtitle-sequel{font-size:12px;color:#556677;margin-bottom:50px}
+#title-screen .start-hint{font-size:14px;color:#556677;animation:pulse-text 2s ease-in-out infinite}
+.title-monkey{font-size:80px;margin-bottom:24px;animation:title-bounce 2s ease-in-out infinite}
+@keyframes title-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-15px)}}
+@keyframes pulse-text{0%,100%{opacity:.4}50%{opacity:1}}
+#title-screen.hidden{opacity:0;pointer-events:none}
+#title-screen .title-buttons{display:flex;flex-direction:column;gap:10px;align-items:center}
+.title-btn{background:rgba(76,175,80,.12);border:1px solid rgba(76,175,80,.3);color:#4CAF50;padding:12px 32px;border-radius:8px;font-size:15px;cursor:pointer;font-family:inherit;transition:all .2s;min-width:200px}
+.title-btn:hover{background:rgba(76,175,80,.25);border-color:#4CAF50;transform:translateY(-2px)}
+.title-btn.secondary{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.15);color:#8899aa;font-size:13px}
+.title-btn.secondary:hover{background:rgba(255,255,255,.1);color:#ccc}
+
+/* Player Input Screen */
+#player-input{position:absolute;inset:0;z-index:101;display:none;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#0f1a2e 0%,#1a2e4a 50%,#1e4060 100%);gap:20px}
+#player-input.active{display:flex}
+#player-input h2{color:#4CAF50;font-size:24px;margin-bottom:4px}
+#player-input p{color:#8899aa;font-size:14px;margin-bottom:12px;text-align:center;line-height:1.5}
+.input-group{display:flex;flex-direction:column;gap:6px;width:280px}
+.input-group label{color:#8899aa;font-size:12px;text-transform:uppercase;letter-spacing:1px}
+.input-group input{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#fff;padding:12px 16px;border-radius:8px;font-size:16px;font-family:inherit;outline:none;transition:border-color .2s}
+.input-group input:focus{border-color:#4CAF50}
+.input-group input::placeholder{color:#556677}
+#player-input .start-game-btn{margin-top:12px;background:rgba(76,175,80,.15);border:1px solid #4CAF50;color:#4CAF50;padding:14px 40px;border-radius:8px;font-size:16px;cursor:pointer;font-family:inherit;transition:all .2s}
+#player-input .start-game-btn:hover{background:rgba(76,175,80,.3);transform:translateY(-2px)}
+
+/* Persona Selection */
+#persona-select{position:absolute;inset:0;z-index:102;display:none;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#0f1a2e 0%,#1a2e4a 50%,#1e4060 100%);gap:10px;overflow-y:auto;padding:20px 0}
+#persona-select.active{display:flex}
+#persona-select h2{color:#4CAF50;font-size:22px;margin-bottom:2px}
+#persona-select p{color:#8899aa;font-size:13px;margin-bottom:10px;text-align:center}
+.persona-btn{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#ddd;padding:12px 20px;border-radius:8px;font-size:14px;cursor:pointer;font-family:inherit;transition:all .2s;width:340px;text-align:left;display:flex;align-items:center;gap:12px}
+.persona-btn:hover{background:rgba(76,175,80,.12);border-color:#4CAF50;transform:translateX(4px)}
+.persona-icon{font-size:28px;width:40px;text-align:center;flex-shrink:0}
+.persona-info{flex:1}
+.persona-title{font-weight:600;display:block;margin-bottom:2px}
+.persona-desc{font-size:11px;color:#8899aa;display:block}
+
+/* Chapter Select */
+#chapter-select{position:absolute;inset:0;z-index:101;display:none;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#0f1a2e 0%,#1a2e4a 50%,#1e4060 100%);gap:12px}
+#chapter-select.active{display:flex}
+#chapter-select h2{color:#4CAF50;font-size:24px;margin-bottom:16px}
+.chapter-btn{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#ddd;padding:14px 24px;border-radius:8px;font-size:14px;cursor:pointer;font-family:inherit;transition:all .2s;width:340px;text-align:left;display:flex;align-items:center;gap:12px}
+.chapter-btn:hover{background:rgba(76,175,80,.12);border-color:#4CAF50;transform:translateX(4px)}
+.chapter-btn .ch-icon{font-size:24px;width:36px;text-align:center}
+.chapter-btn .ch-info{flex:1}
+.chapter-btn .ch-title{font-weight:600;margin-bottom:2px}
+.chapter-btn .ch-desc{font-size:11px;color:#8899aa}
+.chapter-back{background:none;border:none;color:#556677;cursor:pointer;font-size:13px;font-family:inherit;margin-top:16px;padding:8px 16px}
+.chapter-back:hover{color:#8899aa}
+
+/* HUD */
+#hud{position:absolute;top:0;left:0;right:0;height:44px;display:flex;align-items:center;padding:8px 16px;gap:12px;z-index:10;opacity:0;transition:opacity .5s}
+#hud.visible{opacity:1}
+.meter{flex:1;height:22px;background:rgba(255,255,255,.08);border-radius:11px;position:relative;overflow:hidden}
+.meter-fill{height:100%;border-radius:11px;transition:width .8s cubic-bezier(.4,0,.2,1),background-color .5s;position:absolute;left:0;top:0}
+.meter-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:.5px;pointer-events:none}
+#meter-time .meter-fill{background:#4CAF50;width:100%}
+#meter-momentum .meter-fill{background:#4CAF50;width:0%}
+#meter-confidence .meter-fill{background:#42A5F5;width:0%}
+
+/* Scene Label */
+#scene-label{position:absolute;top:52px;left:50%;transform:translateX(-50%);font-size:13px;color:rgba(255,255,255,.4);letter-spacing:2px;text-transform:uppercase;z-index:10;opacity:0;transition:opacity .5s}
+#scene-label.visible{opacity:1}
+
+/* Characters */
+#characters{position:absolute;bottom:160px;left:0;right:0;height:250px;z-index:5}
+.character{position:absolute;bottom:0;opacity:0;transform:scale(0);transition:opacity .5s,transform .5s cubic-bezier(.34,1.56,.64,1);transform-origin:bottom center}
+.character.visible{opacity:1;transform:scale(1)}
+.character.exit{opacity:0;transform:scale(0)}
+
+#char-monkey{left:12%;width:200px;height:200px}
+#char-rdm{right:12%;width:200px;height:200px}
+#char-panic{left:50%;transform:translateX(-50%) scale(0);width:400px;height:400px;bottom:-60px}
+#char-panic.visible{transform:translateX(-50%) scale(1)}
+#char-panic.monster-awake #character-panic-monster{opacity:1;transform:scale(1);animation:monster-breathe .5s infinite alternate ease-in-out}
+#char-panic.monster-awake #monster-eyes #pupil-left,#char-panic.monster-awake #monster-eyes #pupil-right{animation:eye-throb .2s infinite alternate}
+#char-human{left:50%;transform:translateX(-50%);width:120px;height:180px}
+#char-brain{left:50%;transform:translateX(-50%) scale(0);width:200px;height:200px;bottom:30px}
+#char-brain.visible{transform:translateX(-50%) scale(1)}
+
+/* Character animations -- Monkey states */
+.state-excited #monkey-head{animation:bounce .8s infinite alternate ease-in-out}
+.state-excited #tongue{animation:pant .4s infinite alternate ease-in-out}
+.state-nervous #pupil-left,.state-nervous #pupil-right{animation:shift-eyes 2s infinite}
+.state-nervous #monkey-head{animation:slight-tremble 3s infinite}
+.state-panic-monkey{animation:violent-shake .1s infinite}
+.state-panic-monkey #mouth{d:path("M 80,135 Q 100,115 120,135")}
+.state-panic-monkey #pupil-left,.state-panic-monkey #pupil-right{r:14}
+.state-sad #monkey-head{animation:char-sad 3s ease-in-out infinite}
+.state-hopeful #monkey-head{animation:subtle-hover 2s infinite alternate ease-in-out}
+.state-proud #monkey-head{animation:bounce .8s infinite alternate ease-in-out}
+
+/* Character animations -- RDM states */
+.state-calm #rdm-head{animation:subtle-hover 2s infinite alternate ease-in-out}
+.state-frustrated #rdm-head{transform:translateY(15px) rotate(-5deg);transition:transform .5s ease}
+.state-frustrated #rdm-mouth{d:path("M 85,135 Q 100,125 115,135")}
+.state-proud #rdm-head{animation:subtle-hover 2s infinite alternate ease-in-out}
+
+/* Character animations -- Panic Monster */
+#character-panic-monster{opacity:0;transform:scale(.1);transition:all .5s cubic-bezier(.175,.885,.32,1.275)}
+.monster-awake #character-panic-monster{opacity:1;transform:scale(1);animation:monster-breathe .5s infinite alternate ease-in-out}
+.monster-awake #monster-eyes #pupil-left,.monster-awake #monster-eyes #pupil-right{animation:eye-throb .2s infinite alternate}
+
+/* Character animations -- Human */
+.char-typing{animation:char-typing .15s ease-in-out infinite}
+
+/* Keyframes */
+@keyframes bounce{0%{transform:translateY(0)}100%{transform:translateY(-10px)}}
+@keyframes pant{0%{transform:scaleY(1)}100%{transform:scaleY(1.3)}}
+@keyframes shift-eyes{0%,20%{transform:translateX(0)}30%,50%{transform:translateX(-5px)}60%,80%{transform:translateX(5px)}90%,100%{transform:translateX(0)}}
+@keyframes subtle-hover{0%{transform:translateY(0)}100%{transform:translateY(-3px)}}
+@keyframes slight-tremble{0%,100%{transform:translateX(0)}50%{transform:translateX(2px)}}
+@keyframes violent-shake{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(-3px,2px) rotate(-1deg)}50%{transform:translate(3px,-2px) rotate(1deg)}75%{transform:translate(-2px,-3px) rotate(0)}100%{transform:translate(2px,3px) rotate(-1deg)}}
+@keyframes monster-breathe{0%{transform:scale(1)}100%{transform:scale(1.05)}}
+@keyframes eye-throb{0%{r:10;fill:#F1C40F}100%{r:14;fill:#FFFFFF}}
+@keyframes char-sad{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(3px) rotate(2deg)}}
+@keyframes char-typing{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes fade-in{0%{opacity:0;transform:scale(.9)}100%{opacity:1;transform:scale(1)}}
+@keyframes montage-fade{0%{opacity:0;transform:scale(.9)}15%{opacity:1;transform:scale(1)}85%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.05)}}
+@keyframes current-pulse{0%,100%{box-shadow:0 0 8px rgba(76,175,80,.4)}50%{box-shadow:0 0 16px rgba(76,175,80,.8)}}
+@keyframes glow-green{0%,100%{box-shadow:0 0 8px rgba(76,175,80,.3)}50%{box-shadow:0 0 20px rgba(76,175,80,.6)}}
+@keyframes dream-pulse{0%,100%{opacity:.6}50%{opacity:1}}
+@keyframes spiral-fall{0%{opacity:0;transform:translateY(-20px)}20%{opacity:1;transform:translateY(0)}80%{opacity:1;transform:translateY(0)}100%{opacity:.3;transform:translateY(10px)}}
+@keyframes progress-fill{0%{width:0%}100%{width:100%}}
+
+/* Dialogue */
+#dialogue-box{position:absolute;bottom:8px;left:16px;right:16px;min-height:120px;max-height:150px;background:rgba(10,10,26,.92);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:16px 20px;z-index:20;opacity:0;transition:opacity .4s;display:flex;flex-direction:column;justify-content:flex-start}
+#dialogue-box.visible{opacity:1}
+#speaker-label{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;min-height:16px}
+#dialogue-text{font-size:17px;line-height:1.5;color:#ddd;min-height:40px;flex:1}
+#dialogue-text.narrator{color:#99aabb;font-style:italic}
+#dialogue-text.thought{color:#7f8c8d;font-style:italic}
+#click-indicator{position:absolute;bottom:10px;right:16px;font-size:10px;color:rgba(255,255,255,.3);animation:pulse-text 1.5s ease-in-out infinite}
+
+/* Choices */
+#choices-container{position:absolute;bottom:8px;left:16px;right:16px;z-index:25;display:flex;flex-direction:column;gap:8px;opacity:0;transition:opacity .3s;pointer-events:none}
+#choices-container.visible{opacity:1;pointer-events:auto}
+.choice-btn{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);color:#ddd;padding:12px 20px;border-radius:8px;font-size:15px;cursor:pointer;transition:all .2s;text-align:left;font-family:inherit}
+.choice-btn:hover{background:rgba(76,175,80,.15);border-color:#4CAF50;color:#fff;transform:translateX(4px)}
+
+/* Mini-game area */
+#minigame-container{position:absolute;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;overflow-y:auto;overflow-x:hidden;padding:12px 0}
+#minigame-container.active{display:flex}
+#minigame-container::-webkit-scrollbar{width:4px}
+#minigame-container::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:2px}
+
+/* Damage report */
+.damage-stat{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px;opacity:0;animation:fade-in .5s ease forwards}
+.damage-stat .ds-label{color:#8899aa}
+.damage-stat .ds-value{color:#E74C3C;font-weight:700}
+.damage-stat .ds-value.severe{color:#E74C3C}
+.damage-stat .ds-value.warn{color:#FF8C42}
+
+/* Desk / environment mini-game */
+.desk-area{position:relative;width:500px;height:340px;background:linear-gradient(180deg,#2a2a3e 0%,#1e1e2e 100%);border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.1)}
+.desk-item{position:absolute;cursor:pointer;font-size:32px;transition:all .4s cubic-bezier(.4,0,.2,1);z-index:2;user-select:none}
+.desk-item:hover{transform:scale(1.2);filter:drop-shadow(0 0 8px rgba(255,140,66,.5))}
+.desk-item.removed{opacity:0;transform:scale(0) rotate(45deg);pointer-events:none}
+.desk-clean-label{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:11px;color:rgba(255,255,255,.3);transition:color .5s}
+
+/* Frog cards */
+.frog-cards{display:flex;flex-direction:column;gap:10px;width:400px}
+.frog-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);padding:14px 18px;border-radius:10px;cursor:pointer;transition:all .3s;display:flex;align-items:center;gap:12px;font-size:14px;color:#ddd}
+.frog-card:hover{background:rgba(76,175,80,.12);border-color:#4CAF50;transform:translateX(4px)}
+.frog-card.completed{background:rgba(76,175,80,.15);border-color:#4CAF50;opacity:.6;pointer-events:none}
+.frog-card .frog-emoji{font-size:20px;min-width:60px}
+.frog-card .frog-text{flex:1}
+
+/* Pomodoro */
+.pomo-wrap{text-align:center;width:350px}
+.pomo-timer{width:200px;height:200px;border-radius:50%;border:6px solid rgba(255,255,255,.1);margin:0 auto 16px;display:flex;align-items:center;justify-content:center;font-size:36px;color:#4CAF50;font-weight:700;position:relative}
+.pomo-timer .pomo-ring{position:absolute;inset:-6px;border-radius:50%;border:6px solid transparent;border-top-color:#4CAF50;transition:transform .5s linear}
+.pomo-btn{background:rgba(76,175,80,.15);border:1px solid #4CAF50;color:#4CAF50;padding:12px 32px;border-radius:8px;font-size:16px;cursor:pointer;font-family:inherit;transition:all .2s}
+.pomo-btn:hover{background:rgba(76,175,80,.3);transform:translateY(-2px)}
+.pomo-status{margin-top:12px;font-size:13px;color:#8899aa}
+.pomo-earned{margin-top:16px;padding:16px;background:rgba(76,175,80,.08);border:1px solid rgba(76,175,80,.2);border-radius:10px}
+.pomo-earned h4{color:#4CAF50;font-size:14px;margin-bottom:6px}
+.pomo-earned p{color:#8899aa;font-size:12px;line-height:1.5}
+
+/* Shame spiral */
+.spiral-wrap{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.spiral-word{font-size:16px;color:#E74C3C;margin:6px 0;opacity:0;animation:spiral-fall 1.8s ease forwards;text-align:center}
+
+/* Unschedule calendar */
+.unsched-grid{display:grid;grid-template-columns:80px repeat(7,1fr);gap:2px;width:550px;font-size:11px}
+.unsched-header{background:rgba(255,255,255,.08);color:#8899aa;padding:6px 4px;text-align:center;border-radius:3px;font-weight:600}
+.unsched-cell{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);padding:8px 4px;text-align:center;border-radius:3px;cursor:pointer;transition:all .2s;min-height:36px;font-size:18px}
+.unsched-cell:hover{border-color:rgba(76,175,80,.4);background:rgba(76,175,80,.06)}
+.unsched-cell.leisure{background:rgba(76,175,80,.15);border-color:rgba(76,175,80,.3)}
+.unsched-cell.work{background:rgba(66,165,245,.1);border-color:rgba(66,165,245,.2)}
+.unsched-label{background:rgba(255,255,255,.04);color:#556677;padding:6px 4px;text-align:right;border-radius:3px;display:flex;align-items:center;justify-content:flex-end;font-size:10px}
+.unsched-palette{display:flex;gap:8px;margin-bottom:12px;justify-content:center;flex-wrap:wrap}
+.unsched-palette-item{padding:8px 14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:6px;cursor:pointer;transition:all .2s;font-size:14px}
+.unsched-palette-item:hover,.unsched-palette-item.selected{background:rgba(76,175,80,.2);border-color:#4CAF50}
+
+/* Equation sliders */
+.eq-wrap{width:450px;padding:20px}
+.eq-formula{text-align:center;font-size:16px;color:#4CAF50;margin-bottom:20px;padding:12px;background:rgba(76,175,80,.08);border:1px solid rgba(76,175,80,.2);border-radius:8px;line-height:1.6}
+.eq-slider-group{margin-bottom:14px}
+.eq-slider-group label{display:flex;justify-content:space-between;font-size:13px;color:#ddd;margin-bottom:4px}
+.eq-slider-group label span{color:#8899aa;font-size:11px}
+.eq-slider-group input[type=range]{width:100%;accent-color:#4CAF50;cursor:pointer}
+.eq-slider-group .eq-tips{font-size:10px;color:#556677;margin-top:2px}
+.eq-risk-meter{margin-top:16px;text-align:center}
+.eq-risk-bar{width:100%;height:24px;background:rgba(255,255,255,.08);border-radius:12px;overflow:hidden;position:relative}
+.eq-risk-fill{height:100%;border-radius:12px;transition:width .5s,background-color .5s}
+.eq-risk-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;font-weight:600}
+
+/* Side-by-side comparison */
+.compare-wrap{display:flex;gap:16px;width:550px}
+.compare-col{flex:1;padding:16px;border-radius:10px;border:1px solid rgba(255,255,255,.1)}
+.compare-col.old{background:rgba(231,76,60,.06);border-color:rgba(231,76,60,.2)}
+.compare-col.new{background:rgba(76,175,80,.06);border-color:rgba(76,175,80,.2)}
+.compare-col h4{font-size:14px;margin-bottom:12px;text-align:center}
+.compare-col .compare-row{font-size:12px;color:#8899aa;padding:4px 0;line-height:1.5}
+.compare-col .compare-highlight{font-size:16px;font-weight:700;text-align:center;margin-top:8px}
+
+/* Life Calendar */
+.life-cal-wrap{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 16px}
+.life-cal-title{color:#4CAF50;font-size:16px;margin-bottom:4px;text-align:center;font-weight:600}
+.life-cal-subtitle{color:#8899aa;font-size:12px;margin-bottom:10px;text-align:center}
+.life-cal{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;width:460px;margin:0 auto}
+.life-cell{width:auto;aspect-ratio:1;border-radius:3px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;transition:all .2s;position:relative}
+.life-cell.lived{background:rgba(255,255,255,.1);color:rgba(255,255,255,.25)}
+.life-cell.lived:hover{background:rgba(255,255,255,.25);color:rgba(255,255,255,.7);transform:scale(1.15);z-index:5}
+.life-cell.current{background:#4CAF50;color:#fff;box-shadow:0 0 12px rgba(76,175,80,.5);animation:current-pulse 1.5s ease-in-out infinite;z-index:2}
+.life-cell.saved{background:rgba(76,175,80,.35);color:rgba(76,175,80,.8);border:1px solid rgba(76,175,80,.5)}
+.life-cell.saved:hover{background:rgba(76,175,80,.5);transform:scale(1.15);z-index:5}
+.life-cell.expected{background:rgba(76,175,80,.15);color:rgba(76,175,80,.4)}
+.life-cell.expected:hover{background:rgba(76,175,80,.35);color:rgba(76,175,80,.8);transform:scale(1.15);z-index:5}
+.life-cell.lottery{background:rgba(255,215,0,.06);color:rgba(255,215,0,.2)}
+.life-cell.lottery:hover{background:rgba(255,215,0,.2);color:rgba(255,215,0,.6);transform:scale(1.15);z-index:5}
+.life-cal-legend{display:flex;gap:14px;margin-top:10px;justify-content:center;flex-wrap:wrap}
+.life-cal-legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:#8899aa}
+.life-cal-legend-swatch{width:12px;height:12px;border-radius:3px}
+.life-tooltip{position:fixed;background:rgba(10,10,26,.95);border:1px solid rgba(255,255,255,.15);color:#ccc;padding:8px 12px;border-radius:6px;font-size:12px;max-width:220px;pointer-events:none;z-index:50;line-height:1.4}
+.life-cal-btn{margin-top:16px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#ccc;padding:10px 24px;border-radius:8px;cursor:pointer;font-size:13px;font-family:inherit;transition:all .2s}
+.life-cal-btn:hover{background:rgba(76,175,80,.2);border-color:#4CAF50;color:#fff}
+
+/* Montage */
+.montage-day{text-align:center;color:#99aabb;font-size:20px;opacity:0;animation:montage-fade 2s ease forwards;position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.montage-day .day-label{font-size:28px;color:#4CAF50;font-weight:700;margin-bottom:8px}
+.montage-day .day-text{font-size:16px;color:#aabbcc;font-style:italic}
+.montage-day .day-result{font-size:14px;color:#4CAF50;margin-top:8px}
+
+/* Credits */
+.credits-wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:50;background:linear-gradient(180deg,#0f1a2e,#1a2e4a);padding:40px;text-align:center;overflow-y:auto}
+.credits-wrap h2{color:#4CAF50;font-size:28px;margin-bottom:24px}
+.credits-wrap p{color:#8899aa;font-size:14px;line-height:1.8;margin-bottom:8px}
+.credits-wrap a{color:#42A5F5;text-decoration:none}
+.credits-wrap a:hover{text-decoration:underline}
+.credits-wrap .credits-closer{margin-top:32px;font-size:15px;color:#4CAF50;font-style:italic}
+
+/* Screen shake */
+.screen-shake{animation:screen-shake-anim .5s ease-out}
+@keyframes screen-shake-anim{0%,100%{transform:translate(-50%,-50%)}10%{transform:translate(-50%,-50%) translate(-6px,4px)}20%{transform:translate(-50%,-50%) translate(6px,-4px)}30%{transform:translate(-50%,-50%) translate(-4px,-6px)}40%{transform:translate(-50%,-50%) translate(4px,6px)}50%{transform:translate(-50%,-50%) translate(-2px,2px)}60%{transform:translate(-50%,-50%) translate(2px,-2px)}70%{transform:translate(-50%,-50%) translate(-1px,1px)}80%{transform:translate(-50%,-50%) translate(1px,-1px)}}
+
+/* Responsive scaling -- tablet */
+@media(max-width:820px){
+  #game{transform-origin:top left;top:0;left:0;transform:scale(var(--scale,1))}
+}
+
+/* Mobile */
+@media(max-width:600px){
+  html,body{overflow:hidden;-webkit-overflow-scrolling:touch}
+  #game{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;transform:none!important;border-radius:0;box-shadow:none;overflow:hidden}
+  #title-screen h1{font-size:30px}
+  #title-screen h2{font-size:14px;margin-bottom:6px}
+  #title-screen .subtitle-sequel{font-size:11px;margin-bottom:30px}
+  .title-monkey{font-size:64px}
+  .title-btn{padding:16px 28px;font-size:16px;min-width:200px}
+  #player-input h2{font-size:22px}
+  .input-group{width:260px}
+  .input-group input{padding:16px 14px;font-size:18px}
+  #player-input .start-game-btn{padding:16px 44px;font-size:18px}
+  #persona-select{padding:16px 0;gap:8px}
+  #persona-select h2{font-size:20px}
+  .persona-btn{width:85vw;max-width:340px;padding:12px 16px;font-size:14px}
+  .persona-icon{font-size:24px;width:32px}
+  .chapter-btn{width:85vw;max-width:340px;padding:14px 18px;font-size:15px}
+  #hud{padding:6px 10px;gap:8px;height:40px}
+  .meter{height:20px;border-radius:10px}
+  .meter-label{font-size:10px}
+  #scene-label{font-size:12px;top:46px}
+  #characters{bottom:auto;top:12%;left:0;right:0;height:35vh;z-index:5;overflow:hidden}
+  .character svg{width:100%;height:100%}
+  #char-monkey{width:clamp(90px,26vw,140px);height:clamp(90px,26vw,140px);left:2%}
+  #char-rdm{width:clamp(90px,26vw,140px);height:clamp(90px,26vw,140px);right:2%}
+  #char-panic{width:clamp(180px,55vw,280px);height:clamp(180px,55vw,280px);bottom:-20px}
+  #char-brain{width:clamp(90px,26vw,140px);height:clamp(90px,26vw,140px)}
+  #char-human{width:clamp(50px,15vw,90px);height:clamp(80px,22vw,140px)}
+  #dialogue-box{min-height:auto;max-height:35vh;padding:14px 16px;border-radius:10px 10px 0 0;left:0;right:0;bottom:0;border-bottom:none}
+  #speaker-label{font-size:12px}
+  #dialogue-text{font-size:16px;line-height:1.5}
+  #click-indicator{font-size:10px;bottom:8px;right:12px}
+  #choices-container{left:8px;right:8px;bottom:8px;gap:8px}
+  .choice-btn{padding:16px 16px;font-size:15px;border-radius:8px}
+  #minigame-container{padding:12px 8px}
+  .desk-area{width:90vw!important;max-width:500px;height:55vh!important;max-height:340px}
+  .frog-cards{width:90vw!important;max-width:400px}
+  .pomo-wrap{width:90vw!important;max-width:350px}
+  .pomo-timer{width:150px;height:150px;font-size:28px}
+  .unsched-grid{width:95vw!important;max-width:550px;font-size:9px!important}
+  .unsched-cell{padding:4px 2px;min-height:28px;font-size:14px!important}
+  .eq-wrap{width:90vw!important;max-width:450px}
+  .compare-wrap{width:95vw!important;max-width:550px;flex-direction:column;gap:10px}
+  .life-cal-wrap{padding:4px 8px}
+  .life-cal{width:90vw;max-width:460px;gap:2px}
+  .life-cell{font-size:clamp(8px,2.2vw,11px);border-radius:2px}
+  .life-cal-title{font-size:14px}
+  .life-cal-subtitle{font-size:11px}
+  .life-cal-legend{gap:8px}
+  .life-cal-legend-item{font-size:10px}
+  .life-tooltip{font-size:12px;max-width:200px}
+  .montage-day .day-label{font-size:24px}
+  .montage-day .day-text{font-size:14px}
+  .montage-day .day-result{font-size:12px}
+  .credits-wrap{padding:24px 20px}
+  .credits-wrap h2{font-size:24px;margin-bottom:20px}
+  .credits-wrap p{font-size:13px;line-height:1.7}
+  .credits-closer{font-size:14px}
+  .screen-shake{animation:screen-shake-mobile .4s ease-out}
+  @keyframes screen-shake-mobile{0%,100%{transform:none}25%{transform:translate(-3px,2px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,1px)}}
+}
+</style>
+</head>
+<body>
+
+<div id="game">
+  <div id="bg"></div>
+  <div id="dark-overlay"></div>
+
+  <!-- Title Screen -->
+  <div id="title-screen">
+    <div class="title-monkey">🐵</div>
+    <h1>The Monkey's Redemption</h1>
+    <h2>An interactive story about overcoming procrastination</h2>
+    <div class="subtitle-sequel">Sequel to "The Monkey in Your Brain"</div>
+    <div class="title-buttons">
+      <button class="title-btn" id="btn-continue" style="display:none">Continue Story</button>
+      <button class="title-btn" id="btn-start">Start New Story</button>
+      <button class="title-btn secondary" id="btn-chapters">Browse Acts</button>
+    </div>
+  </div>
+
+  <!-- Player Input -->
+  <div id="player-input">
+    <h2>Before we begin...</h2>
+    <p>The monkey remembers you. Barely.</p>
+    <div class="input-group">
+      <label>What's your name?</label>
+      <input type="text" id="input-name" placeholder="Your name" maxlength="20" autocomplete="off">
+    </div>
+    <div class="input-group">
+      <label>How old are you?</label>
+      <input type="number" id="input-age" placeholder="Your age" min="10" max="99">
+    </div>
+    <button class="start-game-btn" id="btn-go">Next</button>
+  </div>
+
+  <!-- Persona Selection -->
+  <div id="persona-select">
+    <h2>Who are you?</h2>
+    <p>Same scenario. Different outcome this time.</p>
+    <button class="persona-btn" data-persona="student"><span class="persona-icon">🎓</span><span class="persona-info"><span class="persona-title">College Student</span><span class="persona-desc">Another thesis. Another two weeks...</span></span></button>
+    <button class="persona-btn" data-persona="professional"><span class="persona-icon">💼</span><span class="persona-info"><span class="persona-title">Working Professional</span><span class="persona-desc">Another project report. Same deadline...</span></span></button>
+    <button class="persona-btn" data-persona="freelancer"><span class="persona-icon">🎨</span><span class="persona-info"><span class="persona-title">Freelancer / Creative</span><span class="persona-desc">Another client deliverable. Same fear...</span></span></button>
+    <button class="persona-btn" data-persona="highschool"><span class="persona-icon">📚</span><span class="persona-info"><span class="persona-title">High School Student</span><span class="persona-desc">Another paper due. Same pattern...</span></span></button>
+    <button class="persona-btn" data-persona="life"><span class="persona-icon">🏠</span><span class="persona-info"><span class="persona-title">Life Admin</span><span class="persona-desc">Another checkup to book. Same avoidance...</span></span></button>
+  </div>
+
+  <!-- Chapter Select -->
+  <div id="chapter-select">
+    <h2>Browse Acts</h2>
+    <button class="chapter-btn" data-chapter="prologue"><span class="ch-icon">💔</span><span class="ch-info"><span class="ch-title">Prologue: The Morning After</span><span class="ch-desc">The damage from last time. Something has to change.</span></span></button>
+    <button class="chapter-btn" data-chapter="act1"><span class="ch-icon">🌅</span><span class="ch-info"><span class="ch-title">Act 1: The Reset</span><span class="ch-desc">Atomic Habits, Eat That Frog, and a clean desk</span></span></button>
+    <button class="chapter-btn" data-chapter="act2"><span class="ch-icon">🍅</span><span class="ch-info"><span class="ch-title">Act 2: The First Wins</span><span class="ch-desc">Pomodoros, earned rest, and growing momentum</span></span></button>
+    <button class="chapter-btn" data-chapter="act3"><span class="ch-icon">🔄</span><span class="ch-info"><span class="ch-title">Act 3: The Relapse</span><span class="ch-desc">The slump, the spiral, and the Unschedule</span></span></button>
+    <button class="chapter-btn" data-chapter="act4"><span class="ch-icon">📐</span><span class="ch-info"><span class="ch-title">Act 4: The Equation</span><span class="ch-desc">Engineer your motivation. Finish on time.</span></span></button>
+    <button class="chapter-btn" data-chapter="act5"><span class="ch-icon">📅</span><span class="ch-info"><span class="ch-title">Act 5: The Bigger Picture</span><span class="ch-desc">Reclaimed time. Protected dreams. Sunrise.</span></span></button>
+    <button class="chapter-back" id="btn-back-title">Back to title</button>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="meter" id="meter-time"><div class="meter-fill"></div><div class="meter-label">Day 1 of 14</div></div>
+    <div class="meter" id="meter-momentum"><div class="meter-fill"></div><div class="meter-label">Momentum 0%</div></div>
+    <div class="meter" id="meter-confidence"><div class="meter-fill"></div><div class="meter-label">Confidence 0%</div></div>
+  </div>
+
+  <div id="scene-label"></div>
+
+  <!-- Characters -->
+  <div id="characters">
+    <div id="char-monkey" class="character">
+      <svg viewBox="0 0 200 200" id="character-monkey" style="width:100%;height:100%" class="state-excited">
+        <defs><filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-opacity="0.15" flood-color="#000000"/></filter></defs>
+        <g id="monkey-body"><path d="M40,200 C40,140 160,140 160,200" fill="#FF8C42" filter="url(#shadow)"/></g>
+        <g id="monkey-head">
+          <g id="ears"><circle cx="35" cy="100" r="25" fill="#FF8C42"/><circle cx="35" cy="100" r="15" fill="#FFE0B2"/><circle cx="165" cy="100" r="25" fill="#FF8C42"/><circle cx="165" cy="100" r="15" fill="#FFE0B2"/></g>
+          <circle cx="100" cy="95" r="65" fill="#FF8C42" filter="url(#shadow)"/>
+          <path d="M 85,35 Q 100,10 105,30 Q 115,15 120,35" fill="none" stroke="#FF8C42" stroke-width="8" stroke-linecap="round"/>
+          <path d="M 50,90 C 50,55 90,60 100,80 C 110,60 150,55 150,90 C 150,135 130,145 100,145 C 70,145 50,135 50,90 Z" fill="#FFE0B2"/>
+          <g id="monkey-eyes">
+            <circle cx="75" cy="85" r="18" fill="#FFFFFF"/><circle id="pupil-left" cx="75" cy="85" r="10" fill="#2D3436"/><circle cx="71" cy="81" r="4" fill="#FFFFFF"/><circle cx="79" cy="89" r="1.5" fill="#FFFFFF"/>
+            <circle cx="125" cy="85" r="18" fill="#FFFFFF"/><circle id="pupil-right" cx="125" cy="85" r="10" fill="#2D3436"/><circle cx="121" cy="81" r="4" fill="#FFFFFF"/><circle cx="129" cy="89" r="1.5" fill="#FFFFFF"/>
+          </g>
+          <g id="monkey-muzzle">
+            <ellipse cx="100" cy="115" rx="12" ry="7" fill="#2D3436"/>
+            <path id="mouth" d="M 80,125 Q 100,145 120,125" fill="none" stroke="#2D3436" stroke-width="3" stroke-linecap="round"/>
+            <path id="tongue" d="M 95,135 Q 100,145 105,135 Z" fill="#FF6B6B"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div id="char-rdm" class="character">
+      <svg viewBox="0 0 200 200" id="character-rdm" style="width:100%;height:100%" class="state-calm">
+        <defs><filter id="shadow-rdm" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-opacity="0.15" flood-color="#000000"/></filter></defs>
+        <g id="rdm-body">
+          <path d="M50,200 C50,150 150,150 150,200" fill="#4A90D9" filter="url(#shadow-rdm)"/>
+          <polygon points="100,150 108,190 100,200 92,190" fill="#2C3E50"/>
+        </g>
+        <g id="rdm-clipboard">
+          <rect x="115" y="130" width="55" height="70" rx="3" fill="#8D6E63" transform="rotate(5, 115, 130)"/>
+          <rect x="120" y="135" width="45" height="60" fill="#ECF0F1" transform="rotate(5, 115, 130)"/>
+          <rect x="132" y="128" width="20" height="8" rx="2" fill="#BDC3C7" transform="rotate(5, 115, 130)"/>
+          <line x1="130" y1="150" x2="155" y2="150" stroke="#95A5A6" stroke-width="2" transform="rotate(5, 115, 130)"/>
+          <line x1="130" y1="160" x2="155" y2="160" stroke="#95A5A6" stroke-width="2" transform="rotate(5, 115, 130)"/>
+          <line x1="130" y1="170" x2="145" y2="170" stroke="#95A5A6" stroke-width="2" transform="rotate(5, 115, 130)"/>
+        </g>
+        <g id="rdm-head">
+          <path d="M60,110 C40,80 60,40 100,40 C140,40 160,80 140,110 C150,140 120,155 100,150 C80,155 50,140 60,110 Z" fill="#4A90D9" filter="url(#shadow-rdm)"/>
+          <path d="M100,40 V150 M70,60 Q85,70 100,60 M130,60 Q115,70 100,60 M65,90 Q85,100 100,90 M135,90 Q115,100 100,90" fill="none" stroke="#2C3E50" stroke-width="3" stroke-linecap="round" opacity="0.2"/>
+          <g id="rdm-glasses">
+            <rect x="65" y="95" width="28" height="18" rx="2" fill="none" stroke="#2C3E50" stroke-width="4"/>
+            <rect x="107" y="95" width="28" height="18" rx="2" fill="none" stroke="#2C3E50" stroke-width="4"/>
+            <line x1="93" y1="104" x2="107" y2="104" stroke="#2C3E50" stroke-width="4"/>
+            <circle cx="79" cy="104" r="3" fill="#2C3E50"/>
+            <circle cx="121" cy="104" r="3" fill="#2C3E50"/>
+          </g>
+          <line id="rdm-mouth" x1="90" y1="130" x2="110" y2="130" stroke="#2C3E50" stroke-width="3" stroke-linecap="round"/>
+        </g>
+      </svg>
+    </div>
+
+    <div id="char-panic" class="character">
+      <svg viewBox="0 0 400 400" id="character-panic-monster" style="width:100%;height:100%">
+        <defs>
+          <filter id="monster-glow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="15" flood-opacity="0.8" flood-color="#8B0000"/></filter>
+          <filter id="eye-glow"><feGaussianBlur stdDeviation="4" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <g id="monster-body" filter="url(#monster-glow)">
+          <path d="M 200,20 L 260,70 L 340,40 L 310,120 L 390,160 L 320,220 L 390,300 L 290,290 L 320,380 L 200,330 L 80,380 L 110,290 L 10,300 L 80,220 L 10,160 L 90,120 L 60,40 L 140,70 Z" fill="#E74C3C"/>
+          <path d="M 200,60 L 240,100 L 300,80 L 270,140 L 340,170 L 280,220 L 340,280 L 260,270 L 280,340 L 200,300 L 120,340 L 140,270 L 60,280 L 120,220 L 60,170 L 130,140 L 100,80 L 160,100 Z" fill="#C0392B"/>
+        </g>
+        <g id="monster-eyes">
+          <polygon points="110,130 170,160 130,190" fill="#000000"/>
+          <polygon points="290,130 230,160 270,190" fill="#000000"/>
+          <circle id="pupil-left" cx="145" cy="160" r="10" fill="#F1C40F" filter="url(#eye-glow)"/>
+          <circle id="pupil-right" cx="255" cy="160" r="10" fill="#F1C40F" filter="url(#eye-glow)"/>
+        </g>
+        <g id="monster-mouth">
+          <path d="M 130,220 Q 200,180 270,220 Q 320,320 200,330 Q 80,320 130,220 Z" fill="#000000"/>
+          <polygon points="145,215 160,255 175,210 195,260 215,208 235,260 255,210 270,255 285,215" fill="#ECF0F1"/>
+          <polygon points="150,305 170,270 185,315 205,270 225,315 240,270 260,305" fill="#ECF0F1"/>
+        </g>
+      </svg>
+    </div>
+
+    <div id="char-brain" class="character">
+      <svg viewBox="0 0 36 36" style="width:100%;height:100%">
+        <path fill="#EA596E" d="M29.896 26.667c.003.283-.07.653-.146.958c-.531 2.145-2.889 4.552-6.208 4.333c-3.008-.198-5.458-1.642-5.458-3.667s2.444-3.667 5.458-3.667s6.335.018 6.354 2.043z"/>
+        <path fill="#DD2E44" d="M23.542 24.964c-1.619 0-5.314.448-6.162.448c-1.498 0-2.713.94-2.713 2.1c0 .558.286 1.062.744 1.438c0 0 1.006 1.009 2.818.525c.793-.212 2.083-1.786 4.354-2.036c1.131-.125 3.25.75 6.974.771c.16-.344.193-.583.193-.583c0-2.027-3.194-2.663-6.208-2.663z"/>
+        <path fill="#F4ABBA" d="M29.75 27.625s2.184-.443 3.542-2.229c1.583-2.083 1.375-4.312 1.375-4.312c1.604-3-.5-5.813-.5-5.813C33.958 12.104 32 10.792 32 10.792c-1.271-3.021-4.083-3.833-4.083-3.833c-2.208-2.583-6.125-2.5-6.125-2.5s-3.67-1.345-8.708.167c-.833.25-3.625.833-5.667 2.083C.981 10.649.494 16.793.584 17.792C1.083 23.375 5 24.375 7.5 24.958c.583 1.583 2.729 4.5 6.583 3.417c4.75-.833 6.75-2.25 7.917-2.25s4.417 1.25 7.75 1.5z"/>
+        <g fill="#EA596E">
+          <path d="M17.737 18.648c2.328-1.255 3.59-1.138 4.704-1.037c.354.032.689.057 1.028.055c1.984-.045 3.591-.881 4.302-1.69a.501.501 0 0 0-.752-.661c-.548.624-1.899 1.313-3.573 1.351c-.3.009-.601-.021-.913-.05c-1.195-.111-2.679-.247-5.271 1.152c-.665.359-1.577.492-2.565.592c-2.197-3.171-.875-5.933-.497-6.591c.037.002.073.014.111.014c.4 0 .802-.098 1.166-.304a.5.5 0 0 0-.492-.87a1.426 1.426 0 0 1-1.88-.467a.5.5 0 0 0-.841.539c.237.371.571.65.948.837c-.521 1.058-1.51 3.84.372 6.951c-1.324.13-2.65.317-3.688.986a7.182 7.182 0 0 0-1.878 1.791c-.629-.108-2.932-.675-3.334-3.231c.25-.194.452-.45.577-.766a.5.5 0 1 0-.93-.368a.772.772 0 0 1-.454.461a.777.777 0 0 1-.643-.07a.5.5 0 0 0-.486.874c.284.158.588.238.89.238c.037 0 .072-.017.109-.019c.476 2.413 2.383 3.473 3.732 3.794a3.69 3.69 0 0 0-.331 1.192a.5.5 0 0 0 .454.542l.045.002a.5.5 0 0 0 .498-.456c.108-1.213 1.265-2.48 2.293-3.145c.964-.621 2.375-.752 3.741-.879c1.325-.121 2.577-.237 3.558-.767zm12.866-1.504a.5.5 0 0 0 .878.48c.019-.034 1.842-3.449-1.571-5.744a.5.5 0 0 0-.558.83c2.644 1.778 1.309 4.326 1.251 4.434zM9.876 9.07a.497.497 0 0 0 .406-.208c1.45-2.017 3.458-1.327 3.543-1.295a.5.5 0 0 0 .345-.938c-.96-.356-3.177-.468-4.7 1.65a.5.5 0 0 0 .406.791zm13.072-1.888c2.225-.181 3.237 1.432 3.283 1.508a.5.5 0 0 0 .863-.507c-.054-.091-1.34-2.218-4.224-1.998a.5.5 0 0 0 .078.997zm9.15 14.611c-.246-.014-.517.181-.539.457c-.002.018-.161 1.719-1.91 2.294a.499.499 0 0 0 .157.975a.499.499 0 0 0 .156-.025c2.372-.778 2.586-3.064 2.594-3.161a.502.502 0 0 0-.458-.54z"/>
+          <path d="M7.347 16.934a.5.5 0 1 0 .965.26a1.423 1.423 0 0 1 1.652-1.014a.5.5 0 0 0 .205-.979a2.354 2.354 0 0 0-1.248.086c-1.166-1.994-.939-3.96-.936-3.981a.502.502 0 0 0-.429-.562a.503.503 0 0 0-.562.427c-.013.097-.28 2.316 1.063 4.614a2.376 2.376 0 0 0-.71 1.149zm11.179-2.47a1.069 1.069 0 0 1 1.455.015a.502.502 0 0 0 .707-.011a.5.5 0 0 0-.01-.707a2.004 2.004 0 0 0-.797-.465c.296-1.016.179-1.467-.096-2.312a20.6 20.6 0 0 1-.157-.498l-.03-.1c-.364-1.208-.605-2.005.087-3.13a.5.5 0 0 0-.852-.524c-.928 1.508-.587 2.637-.192 3.944l.03.1c.059.194.113.364.163.517c.247.761.322 1.016.02 1.936a2.022 2.022 0 0 0-1.01.504a.5.5 0 0 0 .682.731zm6.365-2.985a2 2 0 0 0 .859-.191a.5.5 0 0 0-.426-.905a1.072 1.072 0 0 1-1.384-.457a.5.5 0 1 0-.881.472c.18.336.448.601.76.785c-.537 1.305-.232 2.691.017 3.426a.5.5 0 1 0 .947-.319c-.168-.498-.494-1.756-.002-2.826c.038.002.073.015.11.015zm4.797 9.429a.497.497 0 0 0-.531-.467a1.825 1.825 0 0 1-1.947-1.703a.509.509 0 0 0-.533-.465a.502.502 0 0 0-.465.533c.041.59.266 1.122.608 1.555c-.804.946-1.857 1.215-2.444 1.284c-.519.062-.973.009-1.498-.053c-.481-.055-1.025-.118-1.698-.098l-.005.001c-.02-.286-.088-.703-.305-1.05a.501.501 0 0 0-.847.531c.134.215.159.558.159.725c-.504.181-.94.447-1.334.704c-.704.458-1.259.82-2.094.632c-.756-.173-1.513-.208-2.155-.118c-.1-.251-.258-.551-.502-.782a.5.5 0 0 0-.687.727c.086.081.154.199.209.317c-1.103.454-1.656 1.213-1.682 1.25a.499.499 0 0 0 .407.788a.502.502 0 0 0 .406-.205c.005-.008.554-.743 1.637-1.04c.56-.154 1.363-.141 2.146.037c.219.05.422.067.619.07c.093.218.129.477.134.573a.501.501 0 0 0 .499.472l.027-.001a.5.5 0 0 0 .473-.523a3.023 3.023 0 0 0-.13-.686c.461-.167.862-.428 1.239-.673c.572-.373 1.113-.726 1.82-.749c.592-.021 1.08.036 1.551.091c.474.055.94.091 1.454.061c.091.253.084.591.07.704a.503.503 0 0 0 .497.563a.5.5 0 0 0 .495-.435a2.883 2.883 0 0 0-.059-.981a4.67 4.67 0 0 0 2.345-1.471a2.807 2.807 0 0 0 1.656.413a.499.499 0 0 0 .465-.531z"/>
+        </g>
+      </svg>
+    </div>
+
+    <div id="char-human" class="character">
+      <svg viewBox="0 0 120 180" style="width:100%;height:100%">
+        <rect x="5" y="130" width="110" height="6" rx="2" fill="#8B7355"/>
+        <rect x="15" y="136" width="6" height="40" fill="#8B7355"/>
+        <rect x="99" y="136" width="6" height="40" fill="#8B7355"/>
+        <rect x="30" y="105" width="50" height="25" rx="2" fill="#2C3E50"/>
+        <rect x="33" y="108" width="44" height="19" rx="1" fill="#4A6FA5"/>
+        <rect x="20" y="128" width="70" height="4" rx="1" fill="#34495E"/>
+        <rect x="42" y="75" width="36" height="55" rx="6" fill="#7F8C8D"/>
+        <circle cx="60" cy="55" r="22" fill="#F0D9B5"/>
+        <path d="M38,48 Q40,30 60,28 Q80,30 82,48" fill="#5D4E37"/>
+        <circle class="human-eye-l" cx="52" cy="53" r="3" fill="#2C3E50"/>
+        <circle class="human-eye-r" cx="68" cy="53" r="3" fill="#2C3E50"/>
+        <line class="human-mouth" x1="53" y1="64" x2="67" y2="64" stroke="#2C3E50" stroke-width="2" stroke-linecap="round"/>
+        <path d="M42,95 Q25,110 28,128" fill="none" stroke="#7F8C8D" stroke-width="10" stroke-linecap="round"/>
+        <path d="M78,95 Q95,110 92,128" fill="none" stroke="#7F8C8D" stroke-width="10" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Dialogue -->
+  <div id="dialogue-box">
+    <div id="speaker-label"></div>
+    <div id="dialogue-text"></div>
+    <div id="click-indicator">click to continue</div>
+  </div>
+
+  <!-- Choices -->
+  <div id="choices-container"></div>
+
+  <!-- Mini-game overlay -->
+  <div id="minigame-container"></div>
+
+  <!-- FX -->
+  <div id="fx-overlay"></div>
+  <div id="flash-overlay"></div>
+</div>
+
+<script>
+// ============================================================
+// AUDIO SYSTEM
+// ============================================================
+const Audio = (() => {
+  let ctx;
+  function getCtx() {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    return ctx;
+  }
+  function tone(freq, dur = 0.1, type = 'sine', vol = 0.15) {
+    try {
+      const c = getCtx(), o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.value = vol;
+      g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+      o.connect(g).connect(c.destination);
+      o.start(); o.stop(c.currentTime + dur);
+    } catch(e) {}
+  }
+  return {
+    click: () => tone(800, 0.04, 'square', 0.06),
+    type: () => tone(300 + Math.random() * 300, 0.02, 'square', 0.03),
+    select: () => tone(600, 0.08, 'sine', 0.12),
+    scroll: () => tone(200 + Math.random() * 100, 0.02, 'sine', 0.02),
+    alarm: () => { tone(440, 0.15, 'sawtooth', 0.2); setTimeout(() => tone(880, 0.15, 'sawtooth', 0.2), 150); },
+    rumble: () => tone(60, 0.8, 'sawtooth', 0.25),
+    panic: () => { tone(80, 1.2, 'sawtooth', 0.3); tone(120, 1.2, 'square', 0.15); },
+    hope: () => [261,329,392,523].forEach((f,i) => setTimeout(() => tone(f, 0.4, 'sine', 0.12), i * 180)),
+    sad: () => [392,349,329,261].forEach((f,i) => setTimeout(() => tone(f, 0.5, 'sine', 0.08), i * 300)),
+    success: () => [523,659,784].forEach((f,i) => setTimeout(() => tone(f, 0.2, 'sine', 0.1), i * 100)),
+    success2: () => [523,659,784,1047].forEach((f,i) => setTimeout(() => tone(f, 0.3, 'sine', 0.12), i * 120)),
+    ding: () => tone(1200, 0.15, 'sine', 0.08),
+    whoosh: () => { for(let i=0;i<5;i++) setTimeout(()=>tone(200+i*100,.05,'sine',.03),i*15); },
+    build: () => [261,329,392,440,523].forEach((f,i) => setTimeout(() => tone(f, 0.15, 'sine', 0.08), i * 80)),
+  };
+})();
+
+// ============================================================
+// FX SYSTEM
+// ============================================================
+const FX = {
+  shake(dur = 500) {
+    const g = document.getElementById('game');
+    g.classList.add('screen-shake');
+    setTimeout(() => g.classList.remove('screen-shake'), dur);
+  },
+  flash(color = '#fff', dur = 150) {
+    const el = document.getElementById('flash-overlay');
+    el.style.backgroundColor = color;
+    el.style.opacity = 1;
+    setTimeout(() => el.style.opacity = 0, dur);
+  },
+  darken(amount) {
+    document.getElementById('dark-overlay').style.background = `rgba(0,0,0,${amount})`;
+  },
+  setBg(gradient) {
+    document.getElementById('bg').style.background = gradient;
+  },
+};
+
+// ============================================================
+// GAME STATE
+// ============================================================
+const PERSONAS = {
+  student: {
+    id: 'student', label: '🎓 College Student',
+    task: 'thesis', taskFull: '90-page thesis', taskVerb: 'write',
+    document: 'thesis document', authority: 'professor',
+    pages: '90 pages', sections: 'Chapter', sectionPlural: 'chapters',
+    resultLabel: 'Thesis quality',
+    panicLine: 'THE THESIS.',
+    panicLine2: 'IS DUE.',
+    panicLine3: 'IN THREE DAYS.',
+    frogBig: 'Write Chapter 1 outline (the scary part)',
+    frogMed1: 'Gather all research sources',
+    frogMed2: 'Email professor about scope',
+    frogSmall1: 'Organize reference folder',
+    frogSmall2: 'Set up document template',
+    steadyWork: 'Wrote 2 chapters in 10 days of steady work',
+    q2dreams: [
+      '🎸 "Learn guitar" -- you\'ve been saying this since you were 16.',
+      '📖 "Write a novel" -- you have 3 pages of notes. From 2019.',
+      '🏃 "Run a marathon" -- the shoes are still in the box.',
+      '💑 "Tell them how you feel" -- before it\'s too late.',
+    ],
+    montageGood: [
+      { day: 2, text: 'Sat down. Started the frog. 25 minutes flew by.', result: '+Momentum' },
+      { day: 3, text: 'Two pomodoros before lunch. RDM is cautiously optimistic.', result: '+Confidence' },
+      { day: 4, text: 'Four pomodoros done. Something feels... different.', result: '+Both' },
+    ],
+  },
+  professional: {
+    id: 'professional', label: '💼 Working Professional',
+    task: 'project report', taskFull: 'quarterly project report', taskVerb: 'finish',
+    document: 'project document', authority: 'manager',
+    pages: '40 slides + analysis', sections: 'Section', sectionPlural: 'sections',
+    resultLabel: 'Report quality',
+    panicLine: 'THE REPORT.',
+    panicLine2: 'IS DUE.',
+    panicLine3: 'IN THREE DAYS.',
+    frogBig: 'Draft the executive summary (the scary part)',
+    frogMed1: 'Pull Q4 performance data',
+    frogMed2: 'Schedule review meeting with team',
+    frogSmall1: 'Organize project folder',
+    frogSmall2: 'Set up slide template',
+    steadyWork: 'Completed 35 slides in 10 days of steady work',
+    q2dreams: [
+      '💡 "Start that side business" -- you\'ve had the idea for 3 years.',
+      '📖 "Write a book" -- you have a Google Doc with one sentence.',
+      '🏃 "Get in shape" -- the gym membership auto-renews. Unused.',
+      '✈️ "Take that trip" -- before responsibilities make it impossible.',
+    ],
+    montageGood: [
+      { day: 2, text: 'Sat down. Tackled the data analysis. 25 minutes flew by.', result: '+Momentum' },
+      { day: 3, text: 'Two pomodoros before lunch. Charts are looking sharp.', result: '+Confidence' },
+      { day: 4, text: 'Four pomodoros done. Something feels... different.', result: '+Both' },
+    ],
+  },
+  freelancer: {
+    id: 'freelancer', label: '🎨 Freelancer / Creative',
+    task: 'client project', taskFull: 'client deliverable', taskVerb: 'finish',
+    document: 'project file', authority: 'client',
+    pages: '19 illustrations', sections: 'Piece', sectionPlural: 'pieces',
+    resultLabel: 'Deliverable quality',
+    panicLine: 'THE CLIENT PROJECT.',
+    panicLine2: 'IS DUE.',
+    panicLine3: 'IN THREE DAYS.',
+    frogBig: 'Sketch the hero illustration (the scary part)',
+    frogMed1: 'Set up color palette and mood board',
+    frogMed2: 'Send progress update to client',
+    frogSmall1: 'Organize asset folder',
+    frogSmall2: 'Set up project file structure',
+    steadyWork: 'Completed 16 pieces in 10 days of steady work',
+    q2dreams: [
+      '🎨 "Build your own brand" -- you\'ve had the domain name for 2 years.',
+      '📖 "Create that passion project" -- the one that actually excites you.',
+      '🖥️ "Learn 3D animation" -- the course has been bookmarked forever.',
+      '🏛️ "Exhibit your work" -- before self-doubt kills the idea.',
+    ],
+    montageGood: [
+      { day: 2, text: 'Sat down. Started the hero piece. 25 minutes flew by.', result: '+Momentum' },
+      { day: 3, text: 'Two pomodoros before lunch. The style is clicking.', result: '+Confidence' },
+      { day: 4, text: 'Four pomodoros done. Something feels... different.', result: '+Both' },
+    ],
+  },
+  highschool: {
+    id: 'highschool', label: '📚 High School Student',
+    task: 'assignment', taskFull: 'history research paper', taskVerb: 'write',
+    document: 'assignment document', authority: 'teacher',
+    pages: '15 pages', sections: 'Section', sectionPlural: 'sections',
+    resultLabel: 'Assignment quality',
+    panicLine: 'THE ASSIGNMENT.',
+    panicLine2: 'IS DUE.',
+    panicLine3: 'IN THREE DAYS.',
+    frogBig: 'Write the introduction paragraph (the scary part)',
+    frogMed1: 'Find 5 reliable sources',
+    frogMed2: 'Create an outline',
+    frogSmall1: 'Organize notes folder',
+    frogSmall2: 'Format the document header',
+    steadyWork: 'Wrote 13 pages in 10 days of steady work',
+    q2dreams: [
+      '💻 "Learn to code" -- you downloaded VS Code 6 months ago. Never opened it.',
+      '🎸 "Start a band" -- the guitar is collecting dust in the corner.',
+      '🏋️ "Get fit before college" -- the workout plan is saved. Unused.',
+      '💌 "Ask them out" -- before graduation makes it too late.',
+    ],
+    montageGood: [
+      { day: 2, text: 'Sat down. Started the intro. 25 minutes flew by.', result: '+Momentum' },
+      { day: 3, text: 'Two pomodoros before dinner. Research is solid.', result: '+Confidence' },
+      { day: 4, text: 'Four pomodoros done. Something feels... different.', result: '+Both' },
+    ],
+  },
+  life: {
+    id: 'life', label: '🏠 Life Admin',
+    task: 'health checkup', taskFull: 'overdue health checkup + tax filing', taskVerb: 'schedule',
+    document: 'doctor\'s number', authority: 'yourself',
+    pages: 'two appointments + forms', sections: 'Task', sectionPlural: 'tasks',
+    resultLabel: 'Life admin quality',
+    panicLine: 'THE APPOINTMENT.',
+    panicLine2: 'THE TAXES.',
+    panicLine3: 'YOUR HEALTH.',
+    frogBig: 'Call the doctor\'s office (the scary part)',
+    frogMed1: 'Gather insurance documents',
+    frogMed2: 'Download tax forms',
+    frogSmall1: 'Find the clinic phone number',
+    frogSmall2: 'Set calendar reminders',
+    steadyWork: 'Booked checkup, filed taxes, updated records in 10 days',
+    q2dreams: [
+      '🏃 "Get healthy" -- the gym membership auto-renews. Unused since January.',
+      '🍳 "Learn to cook" -- the cookbook has been on the shelf for 2 years.',
+      '✈️ "Travel somewhere new" -- you\'ve been "planning" it since 2020.',
+      '💑 "Fix that relationship" -- before the distance becomes permanent.',
+    ],
+    montageGood: [
+      { day: 2, text: 'Made the call. Appointment booked. 5 minutes total.', result: '+Momentum' },
+      { day: 3, text: 'Gathered all the tax documents. Organized.', result: '+Confidence' },
+      { day: 4, text: 'Tax forms filed. Something feels... different.', result: '+Both' },
+    ],
+  },
+};
+
+let P = PERSONAS.student;
+
+const G = {
+  playerName: '',
+  playerAge: 25,
+  persona: 'student',
+  day: 1,
+  momentum: 0,
+  confidence: 0,
+  relapsed: false,
+};
+function resetState() {
+  Object.assign(G, { day:1, momentum:0, confidence:0, relapsed:false });
+  P = PERSONAS[G.persona] || PERSONAS.student;
+  FX.darken(0);
+  syncMeters();
+}
+
+// --- Session Persistence ---
+const SAVE_KEY = 'monkey-redemption-save';
+const SAVE_TTL = 60 * 60 * 1000;
+
+function saveSession(chapter) {
+  const data = { chapter, state: { ...G }, persona: G.persona, ts: Date.now() };
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch(e) {}
+}
+function loadSession() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (Date.now() - data.ts > SAVE_TTL) { clearSession(); return null; }
+    return data;
+  } catch(e) { return null; }
+}
+function clearSession() {
+  try { localStorage.removeItem(SAVE_KEY); } catch(e) {}
+}
+
+// ============================================================
+// METERS
+// ============================================================
+function updateMeter(id, value, max, label) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const fill = el.querySelector('.meter-fill');
+  const lbl = el.querySelector('.meter-label');
+  const pct = Math.max(0, Math.min(100, (value / max) * 100));
+  fill.style.width = pct + '%';
+  if (label) lbl.textContent = label;
+  if (id === 'meter-time') {
+    const hue = (pct / 100) * 120;
+    fill.style.backgroundColor = `hsl(${hue},70%,45%)`;
+  }
+}
+function syncMeters() {
+  updateMeter('meter-time', 15 - G.day, 14, `Day ${G.day} of 14`);
+  updateMeter('meter-momentum', G.momentum, 100, `🚀 Momentum ${G.momentum}%`);
+  updateMeter('meter-confidence', G.confidence, 100, `💪 Confidence ${G.confidence}%`);
+}
+
+// ============================================================
+// CHARACTER HELPERS
+// ============================================================
+function showChar(id, state) {
+  const el = document.getElementById('char-' + id);
+  el.classList.remove('exit');
+  el.classList.add('visible');
+  if (state) setCharState(id, state);
+}
+function hideChar(id) {
+  const el = document.getElementById('char-' + id);
+  el.classList.remove('visible');
+  el.classList.add('exit');
+}
+function hideAllChars() { ['monkey','rdm','panic','human','brain'].forEach(hideChar); }
+function setCharState(id, state) {
+  const svg = document.getElementById('char-' + id)?.querySelector('svg');
+  if (!svg) return;
+  svg.className.baseVal = svg.className.baseVal.replace(/state-\S+/g, '').trim();
+  if (state) svg.classList.add(state);
+}
+function charAnim(id, state) { setCharState(id, state); }
+function setMonkeyMouth(d) {
+  document.getElementById('mouth')?.setAttribute('d', d);
+}
+function setRdmMouth(x1,y1,x2,y2) {
+  const m = document.getElementById('rdm-mouth');
+  if(m){m.setAttribute('x1',x1);m.setAttribute('y1',y1);m.setAttribute('x2',x2);m.setAttribute('y2',y2);}
+}
+function monkeyExcited() { setCharState('monkey', 'state-excited'); }
+function monkeyNervous() { setCharState('monkey', 'state-nervous'); }
+function monkeyPanic() { setCharState('monkey', 'state-panic-monkey'); }
+function monkeySad() { setCharState('monkey', 'state-sad'); }
+function monkeyHopeful() { setCharState('monkey', 'state-hopeful'); }
+function monkeyProud() { setCharState('monkey', 'state-proud'); }
+function rdmCalm() { setCharState('rdm', 'state-calm'); }
+function rdmFrustrated() { setCharState('rdm', 'state-frustrated'); }
+function rdmProud() { setCharState('rdm', 'state-proud'); }
+function panicMonsterAwake() {
+  document.getElementById('char-panic').classList.add('monster-awake');
+}
+function panicMonsterSleep() {
+  document.getElementById('char-panic').classList.remove('monster-awake');
+}
+
+// ============================================================
+// DIALOGUE ENGINE
+// ============================================================
+const SPEAKERS = {
+  monkey:  { color: '#FF8C42', name: 'Monkey', speed: 18 },
+  rdm:     { color: '#4A90D9', name: 'Rational Decision-Maker', speed: 28 },
+  panic:   { color: '#E74C3C', name: '???', speed: 10 },
+  narrator:{ color: '#8899aa', name: '', speed: 25 },
+  human:   { color: '#95A5A6', name: 'You (internally)', speed: 32 },
+};
+
+let skipReveal = false;
+let waitingForClick = false;
+
+function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function say(speaker, text) {
+  const cfg = SPEAKERS[speaker] || SPEAKERS.narrator;
+  const box = document.getElementById('dialogue-box');
+  const label = document.getElementById('speaker-label');
+  const txt = document.getElementById('dialogue-text');
+  const indicator = document.getElementById('click-indicator');
+
+  box.classList.add('visible');
+  document.getElementById('choices-container').classList.remove('visible');
+
+  label.textContent = cfg.name;
+  label.style.color = cfg.color;
+  txt.className = speaker === 'narrator' ? 'narrator' : (speaker === 'human' ? 'thought' : '');
+  indicator.style.opacity = '0';
+  skipReveal = false;
+
+  txt.textContent = '';
+  for (let i = 0; i < text.length; i++) {
+    if (skipReveal) { txt.textContent = text; break; }
+    txt.textContent = text.slice(0, i + 1);
+    if (i % 3 === 0) Audio.type();
+    await wait(cfg.speed);
+  }
+  txt.textContent = text;
+
+  indicator.style.opacity = '1';
+  Audio.click();
+  await waitForClick();
+  indicator.style.opacity = '0';
+}
+
+function waitForClick() {
+  return new Promise(resolve => {
+    waitingForClick = true;
+    function handler() {
+      if (skipReveal) { skipReveal = false; }
+      waitingForClick = false;
+      document.getElementById('game').removeEventListener('click', handler);
+      resolve();
+    }
+    document.getElementById('game').addEventListener('click', handler);
+  });
+}
+
+document.addEventListener('click', () => {
+  if (waitingForClick) return;
+  skipReveal = true;
+});
+
+async function choose(options) {
+  const box = document.getElementById('dialogue-box');
+  box.classList.remove('visible');
+  const container = document.getElementById('choices-container');
+  container.innerHTML = '';
+  container.classList.add('visible');
+
+  return new Promise(resolve => {
+    options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.textContent = opt.text;
+      btn.onclick = () => {
+        Audio.select();
+        container.classList.remove('visible');
+        if (opt.action) opt.action();
+        resolve(opt.next || i);
+      };
+      container.appendChild(btn);
+    });
+  });
+}
+
+function hideDialogue() {
+  document.getElementById('dialogue-box').classList.remove('visible');
+  document.getElementById('choices-container').classList.remove('visible');
+}
+
+function showLabel(text) {
+  const el = document.getElementById('scene-label');
+  el.textContent = text;
+  el.classList.add('visible');
+}
+function hideLabel() {
+  document.getElementById('scene-label').classList.remove('visible');
+}
+
+// ============================================================
+// MINI-GAMES
+// ============================================================
+
+// --- Damage Report ---
+function minigameDamageReport() {
+  return new Promise(resolve => {
+    const mc = document.getElementById('minigame-container');
+    mc.classList.add('active');
+    hideDialogue();
+
+    const stats = [
+      { label: 'Sleep lost', value: '40 hours over 2 weeks', cls: 'severe' },
+      { label: 'Peak stress level', value: '98%', cls: 'severe' },
+      { label: 'Final quality', value: '★★☆☆☆ Mediocre', cls: 'warn' },
+      { label: 'Health impact', value: 'Severe', cls: 'severe' },
+      { label: 'Relationships missed', value: '6 events', cls: 'warn' },
+      { label: 'Coffees consumed', value: '7+ (doctor concerned)', cls: 'warn' },
+    ];
+
+    mc.innerHTML = `
+      <div style="max-width:400px;width:100%;padding:24px;background:rgba(10,10,26,.95);border-radius:12px;border:1px solid rgba(231,76,60,.2)">
+        <h3 style="color:#E74C3C;font-size:18px;text-align:center;margin-bottom:16px">The Damage Report</h3>
+        <div id="damage-stats">
+          ${stats.map((s,i) => `<div class="damage-stat" style="animation-delay:${i*0.4}s"><span class="ds-label">${s.label}</span><span class="ds-value ${s.cls}">${s.value}</span></div>`).join('')}
+        </div>
+        <div style="text-align:center;margin-top:16px;padding:12px;background:rgba(231,76,60,.08);border-radius:8px;opacity:0;animation:fade-in .5s ease forwards;animation-delay:${stats.length*0.4}s">
+          <span style="color:#E74C3C;font-size:14px;font-weight:600">This is what panic costs.</span>
+        </div>
+        <div style="text-align:center;margin-top:16px;color:#556677;font-size:12px;cursor:pointer;opacity:0;animation:fade-in .5s ease forwards;animation-delay:${(stats.length+1)*0.4}s" id="damage-done">(click to continue)</div>
+      </div>
+    `;
+
+    document.getElementById('damage-done').onclick = (e) => { e.stopPropagation(); mc.classList.remove('active'); resolve(); };
+  });
+}
+
+// --- Design Your Battlefield (Environment Design) ---
+function minigameDesignBattlefield() {
+  return new Promise(resolve => {
+    const mc = document.getElementById('minigame-container');
+    mc.classList.add('active');
+    hideDialogue();
+
+    const items = [
+      { emoji: '📱', label: 'Phone', x: 380, y: 60, tip: 'Phone → another room' },
+      { emoji: '📺', label: 'TV Remote', x: 50, y: 200, tip: 'Remote → drawer' },
+      { emoji: '🍿', label: 'Snacks', x: 420, y: 250, tip: 'Snacks → kitchen' },
+      { emoji: '📚', label: 'Random books', x: 100, y: 80, tip: 'Books → shelf' },
+      { emoji: '🎮', label: 'Controller', x: 300, y: 200, tip: 'Controller → closet' },
+      { emoji: '💻', label: 'Social tabs', x: 200, y: 40, tip: 'Tabs → closed' },
+    ];
+
+    let removed = 0;
+
+    mc.innerHTML = `
+      <div style="color:#8899aa;font-size:13px;margin-bottom:8px;text-align:center">Click distractions to remove them from your workspace</div>
+      <div style="color:#556677;font-size:11px;margin-bottom:12px;text-align:center">Impulsiveness: <span id="imp-var" style="color:#E74C3C;font-weight:700">HIGH</span></div>
+      <div class="desk-area" id="desk-area">
+        <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:48px;opacity:.15">🖥️</div>
+        ${items.map((it,i) => `<div class="desk-item" data-idx="${i}" style="left:${it.x}px;top:${it.y}px" title="${it.tip}">${it.emoji}<div style="font-size:9px;color:#8899aa;text-align:center">${it.label}</div></div>`).join('')}
+        <div class="desk-clean-label" id="desk-status">messy workspace</div>
+      </div>
+    `;
+
+    mc.querySelectorAll('.desk-item').forEach(el => {
+      el.onclick = (e) => {
+        e.stopPropagation();
+        if (el.classList.contains('removed')) return;
+        el.classList.add('removed');
+        Audio.ding();
+        removed++;
+
+        const impLevels = ['HIGH', 'HIGH', 'MEDIUM', 'MEDIUM', 'LOW', 'LOW', 'MINIMAL'];
+        const impColors = ['#E74C3C', '#E74C3C', '#FF8C42', '#FF8C42', '#4CAF50', '#4CAF50', '#4CAF50'];
+        const impEl = document.getElementById('imp-var');
+        impEl.textContent = impLevels[removed] || 'MINIMAL';
+        impEl.style.color = impColors[removed] || '#4CAF50';
+
+        if (removed >= items.length) {
+          document.getElementById('desk-status').textContent = 'clean workspace';
+          document.getElementById('desk-status').style.color = '#4CAF50';
+          G.momentum = Math.min(100, G.momentum + 10);
+          G.confidence = Math.min(100, G.confidence + 5);
+          syncMeters();
+          Audio.success();
+          setTimeout(() => {
+            mc.innerHTML = `<div style="text-align:center;color:#4CAF50;font-size:20px;font-weight:600;animation:fade-in .6s ease forwards;padding:20px">
+              <div style="font-size:40px;margin-bottom:12px">✨</div>
+              Workspace cleared.<br>
+              <span style="font-size:14px;color:#8899aa;display:block;margin-top:8px">Impulsiveness: MINIMAL</span>
+              <span style="font-size:12px;color:#556677;margin-top:16px;display:block;cursor:pointer" id="desk-done">(click to continue)</span>
+            </div>`;
+            document.getElementById('desk-done').onclick = (e) => { e.stopPropagation(); mc.classList.remove('active'); resolve(); };
+          }, 600);
+        }
+      };
+    });
+  });
+}
+
+// --- Eat the Frog ---
+function minigameEatFrog() {
+  return new Promise(resolve => {
+    const mc = document.getElementById('minigame-container');
+    mc.classList.add('active');
+    hideDialogue();
+
+    const frogs = [
+      { emoji: '🐸🐸🐸', text: P.frogBig, size: 3, correct: true },
+      { emoji: '🐸🐸', text: P.frogMed1, size: 2 },
+      { emoji: '🐸🐸', text: P.frogMed2, size: 2 },
+      { emoji: '🐸', text: P.frogSmall1, size: 1 },
+      { emoji: '🐸', text: P.frogSmall2, size: 1 },
+    ];
+
+    let clickedBigFirst = false;
+    let firstClick = true;
+
+    mc.innerHTML = `
+      <div style="color:#FF8C42;font-size:16px;margin-bottom:4px;text-align:center;font-weight:600">Eat the Frog!</div>
+      <div style="color:#8899aa;font-size:12px;margin-bottom:16px;text-align:center">Click the BIGGEST frog first. Do the hardest thing first.</div>
+      <div class="frog-cards" id="frog-list">
+        ${frogs.map((f,i) => `<div class="frog-card" data-idx="${i}" data-size="${f.size}"><span class="frog-emoji">${f.emoji}</span><span class="frog-text">${f.text}</span></div>`).join('')}
+      </div>
+    `;
+
+    mc.querySelectorAll('.frog-card').forEach(card => {
+      card.onclick = (e) => {
+        e.stopPropagation();
+        if (card.classList.contains('completed')) return;
+        const idx = parseInt(card.dataset.idx);
+        const size = parseInt(card.dataset.size);
+
+        if (firstClick) {
+          firstClick = false;
+          if (idx === 0) {
+            clickedBigFirst = true;
+            Audio.success();
+          } else {
+            FX.shake(200);
+            card.style.borderColor = '#FF8C42';
+            setTimeout(() => { card.style.borderColor = ''; }, 400);
+            // Show hint but allow continuing
+            const hint = document.createElement('div');
+            hint.style.cssText = 'color:#FF8C42;font-size:12px;text-align:center;margin-top:8px;animation:fade-in .3s ease';
+            hint.textContent = 'The biggest frog should go first! But okay, let\'s keep going...';
+            mc.querySelector('.frog-cards').after(hint);
+            setTimeout(() => hint.remove(), 2000);
+          }
+        } else {
+          Audio.ding();
+        }
+
+        card.classList.add('completed');
+        G.momentum = Math.min(100, G.momentum + 5);
+        syncMeters();
+
+        const remaining = mc.querySelectorAll('.frog-card:not(.completed)');
+        if (remaining.length === 0) {
+          G.momentum = Math.min(100, G.momentum + 10);
+          G.confidence = Math.min(100, G.confidence + 10);
+          syncMeters();
+          Audio.success2();
+          setTimeout(() => {
+            mc.innerHTML = `<div style="text-align:center;animation:fade-in .6s ease forwards;padding:20px">
+              <div style="font-size:40px;margin-bottom:12px">🐸</div>
+              <div style="color:#4CAF50;font-size:18px;font-weight:600;margin-bottom:8px">${clickedBigFirst ? 'You ate the biggest frog first!' : 'All frogs eaten!'}</div>
+              <div style="color:#8899aa;font-size:13px;margin-bottom:4px">"Just 25 minutes. That's all we asked."</div>
+              <div style="color:#FF8C42;font-size:12px;font-style:italic">"The hardest part is starting. Starting is JUST 2 minutes."</div>
+              <div style="color:#556677;font-size:12px;margin-top:16px;cursor:pointer" id="frog-done">(click to continue)</div>
+            </div>`;
+            document.getElementById('frog-done').onclick = (e) => { e.stopPropagation(); mc.classList.remove('active'); resolve(); };
+          }, 600);
+        }
+      };
+    });
+  });
+}
+
+// --- Pomodoro Pact ---
+function minigamePomodoro() {
+  return new Promise(resolve => {
+    const mc = document.getElementById('minigame-container');
+    mc.classList.add('active');
+    hideDialogue();
+
+    let pomoCount = 0;
+    const totalPomos = 5;
+
+    function renderPomo() {
+      const isBreak = false;
+      mc.innerHTML = `
+        <div class="pomo-wrap">
+          <div style="color:#4CAF50;font-size:16px;font-weight:600;margin-bottom:4px">The Pomodoro Pact</div>
+          <div style="color:#8899aa;font-size:12px;margin-bottom:16px">Pomodoro ${pomoCount + 1} of ${totalPomos}</div>
+          <div class="pomo-timer" id="pomo-timer">
+            <div class="pomo-ring" id="pomo-ring" style="transform:rotate(0deg)"></div>
+            <span id="pomo-time">25:00</span>
+          </div>
+          <button class="pomo-btn" id="pomo-start">START</button>
+          <div class="pomo-status" id="pomo-status">Click START to begin working</div>
+          <div style="display:flex;gap:6px;justify-content:center;margin-top:12px">
+            ${Array(totalPomos).fill(0).map((_, i) => `<div style="width:24px;height:24px;border-radius:50%;border:2px solid ${i < pomoCount ? '#4CAF50' : 'rgba(255,255,255,.15)'};background:${i < pomoCount ? 'rgba(76,175,80,.3)' : 'transparent'};display:flex;align-items:center;justify-content:center;font-size:12px">${i < pomoCount ? '✓' : ''}</div>`).join('')}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('pomo-start').onclick = (e) => {
+        e.stopPropagation();
+        runTimer();
+      };
+    }
+
+    function runTimer() {
+      const timeEl = document.getElementById('pomo-time');
+      const ringEl = document.getElementById('pomo-ring');
+      const statusEl = document.getElementById('pomo-status');
+      const btnEl = document.getElementById('pomo-start');
+      btnEl.style.display = 'none';
+      statusEl.textContent = 'Working... (sped up for demo)';
+
+      let elapsed = 0;
+      const total = 25; // seconds (representing 25 min, sped up)
+      const interval = setInterval(() => {
+        elapsed++;
+        const remain = total - elapsed;
+        const min = Math.floor(remain * 60 / total);
+        const sec = Math.floor((remain * 60 / total - min) * 60);
+        timeEl.textContent = `${min}:${sec.toString().padStart(2, '0')}`;
+        ringEl.style.transform = `rotate(${(elapsed / total) * 360}deg)`;
+
+        if (elapsed >= total) {
+          clearInterval(interval);
+          Audio.ding();
+          pomoCount++;
+          G.momentum = Math.min(100, G.momentum + 8);
+          G.confidence = Math.min(100, G.confidence + 6);
+          syncMeters();
+
+          if (pomoCount >= totalPomos) {
+            // All done
+            mc.innerHTML = `<div style="text-align:center;padding:20px;animation:fade-in .6s ease forwards">
+              <div style="font-size:40px;margin-bottom:12px">🍅</div>
+              <div style="color:#4CAF50;font-size:18px;font-weight:600;margin-bottom:12px">${totalPomos} Pomodoros Complete!</div>
+              <div class="pomo-earned">
+                <h4>The Earned Playground</h4>
+                <p>Same activities -- YouTube, snacks, games.<br>But COMPLETELY different feeling.<br><br>When you've earned it, there's no guilt. No anxiety. Just pure enjoyment.</p>
+              </div>
+              <div style="color:#FF8C42;font-size:12px;font-style:italic;margin-top:12px">"Not once have I actually regretted going to the gym." -- Reddit</div>
+              <div style="color:#556677;font-size:12px;margin-top:16px;cursor:pointer" id="pomo-done">(click to continue)</div>
+            </div>`;
+            document.getElementById('pomo-done').onclick = (e) => { e.stopPropagation(); mc.classList.remove('active'); resolve(); };
+          } else {
+            // Show break
+            showBreak();
+          }
+        }
+      }, 80); // Sped up: 80ms per "minute"
+    }
+
+    function showBreak() {
+      Audio.success();
+      mc.innerHTML = `
+        <div class="pomo-wrap">
+          <div style="font-size:40px;margin-bottom:8px">☀️</div>
+          <div style="color:#4CAF50;font-size:18px;font-weight:600;margin-bottom:4px">Break Time!</div>
+          <div style="color:#8899aa;font-size:13px;margin-bottom:16px">5 minutes of EARNED rest. No guilt.</div>
+          <div style="background:rgba(76,175,80,.08);border:1px solid rgba(76,175,80,.2);border-radius:10px;padding:16px;margin-bottom:16px">
+            <div style="font-size:24px;margin-bottom:8px">🎮 🎵 🍫 😴</div>
+            <div style="color:#4CAF50;font-size:12px">This is the Earned Playground. It's warm here.</div>
+          </div>
+          <div style="display:flex;gap:6px;justify-content:center;margin-bottom:16px">
+            ${Array(5).fill(0).map((_, i) => `<div style="width:24px;height:24px;border-radius:50%;border:2px solid ${i < pomoCount ? '#4CAF50' : 'rgba(255,255,255,.15)'};background:${i < pomoCount ? 'rgba(76,175,80,.3)' : 'transparent'};display:flex;align-items:center;justify-content:center;font-size:12px">${i < pomoCount ? '✓' : ''}</div>`).join('')}
+          </div>
+          <button class="pomo-btn" id="pomo-next">Next Pomodoro</button>
+        </div>
+      `;
+      document.getElementById('pomo-next').onclick = (e) => {
+        e.stopPropagation();
+        renderPomo();
+      };
+    }
+
+    renderPomo();
+  });
+}
+
+// --- Shame Spiral ---
+function minigameShamSpiral() {
+  return new Promise(resolve => {
+    const mc = document.getElementById('minigame-container');
+    mc.classList.add('active');
+    hideDialogue();
+
+    const words = [
+      'I checked my phone',
+      'I wasted 2 hours',
+      'I feel guilty',
+      'I can\'t face the work now',
+      'I\'ll start tomorrow',
+      'I hate myself',
+      'Why am I like this',
+    ];
+
+    mc.innerHTML = `<div class="spiral-wrap" id="spiral-area" style="background:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,.8))"></div>`;
+
+    const area = document.getElementById('spiral-area');
+    let idx = 0;
+
+    function showNextWord() {
+      if (idx >= words.length) {
+        FX.darken(0.5);
+        setTimeout(() => {
+          FX.flash('#4CAF50', 300);
+          FX.darken(0);
+          mc.innerHTML = `<div style="text-align:center;padding:20px;animation:fade-in .6s ease forwards">
+            <div style="color:#4CAF50;font-size:24px;font-weight:700;margin-bottom:16px">STOP.</div>
+            <div style="color:#8899aa;font-size:14px;line-height:1.8;max-width:400px;margin:0 auto">
+              Watch what just happened.<br><br>
+              This spiral isn't laziness. It's your brain trying to PROTECT you from pain.<br><br>
+              <span style="color:#FF8C42;font-style:italic">"Procrastination is emotional regulation failure. You're not broken. You're human."</span><br><br>
+              <span style="color:#42A5F5;font-style:italic">"Your brain doesn't avoid tasks because it doesn't care. It avoids things because it cares too much." -- Reddit</span>
+            </div>
+            <div style="color:#556677;font-size:12px;margin-top:20px;cursor:pointer" id="spiral-done">(click to continue)</div>
+          </div>`;
+          document.getElementById('spiral-done').onclick = (e) => { e.stopPropagation(); mc.classList.remove('active'); resolve(); };
+        }, 800);
+        return;
+      }
+
+      const w = document.createElement('div');
+      w.className = 'spiral-word';
+      w.textContent = words[idx];
+      w.style.animationDelay = '0s';
+      w.style.fontSize = (14 + idx * 1.5) + 'px';
+      w.style.opacity = '0';
+      area.appendChild(w);
+
+      // Darken gradually
+      FX.darken(0.1 + idx * 0.06);
+      Audio.rumble();
+
+      setTimeout(() => { w.style.opacity = '1'; w.style.transform = 'translateY(0)'; }, 50);
+
+      idx++;
+      setTimeout(showNextWord, 1200);
+    }
+
+    setTimeout(showNextWord, 500);
+  });
+}
+
+// --- The Unschedule ---
+function minigameUnschedule() {
+  return new Promise(resolve => {
+    const mc = document.getElementById('minigame-container');
+    mc.classList.add('active');
+    hideDialogue();
+
+    const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const slots = ['Morning','Afternoon','Evening'];
+    const activities = [
+      { emoji: '🏃', label: 'Exercise' },
+      { emoji: '🎮', label: 'Gaming' },
+      { emoji: '👥', label: 'Social' },
+      { emoji: '😴', label: 'Rest' },
+    ];
+
+    let selectedActivity = null;
+    let placedCount = 0;
+    const grid = {}; // key: "day-slot" -> activity
+
+    mc.innerHTML = `
+      <div style="color:#FF8C42;font-size:16px;font-weight:600;margin-bottom:4px;text-align:center">The Unschedule</div>
+      <div style="color:#8899aa;font-size:12px;margin-bottom:12px;text-align:center">Schedule your LEISURE first. Select an activity, then click slots.</div>
+      <div class="unsched-palette" id="unsched-palette">
+        ${activities.map((a,i) => `<div class="unsched-palette-item" data-idx="${i}">${a.emoji} ${a.label}</div>`).join('')}
+      </div>
+      <div class="unsched-grid" id="unsched-grid">
+        <div class="unsched-header"></div>
+        ${days.map(d => `<div class="unsched-header">${d}</div>`).join('')}
+        ${slots.map(s => `
+          <div class="unsched-label">${s}</div>
+          ${days.map(d => `<div class="unsched-cell" data-day="${d}" data-slot="${s}"></div>`).join('')}
+        `).join('')}
+      </div>
+      <div style="color:#556677;font-size:11px;margin-top:8px;text-align:center" id="unsched-hint">Place at least 7 leisure blocks</div>
+      <div class="life-cal-btn" id="unsched-done" style="display:none;margin-top:8px">See the magic</div>
+    `;
+
+    mc.querySelectorAll('.unsched-palette-item').forEach(el => {
+      el.onclick = (e) => {
+        e.stopPropagation();
+        mc.querySelectorAll('.unsched-palette-item').forEach(p => p.classList.remove('selected'));
+        el.classList.add('selected');
+        selectedActivity = parseInt(el.dataset.idx);
+        Audio.click();
+      };
+    });
+
+    mc.querySelectorAll('.unsched-cell').forEach(cell => {
+      cell.onclick = (e) => {
+        e.stopPropagation();
+        if (selectedActivity === null) return;
+        const key = cell.dataset.day + '-' + cell.dataset.slot;
+        if (grid[key] !== undefined) return; // already placed
+        grid[key] = selectedActivity;
+        cell.textContent = activities[selectedActivity].emoji;
+        cell.classList.add('leisure');
+        placedCount++;
+        Audio.ding();
+
+        if (placedCount >= 7) {
+          document.getElementById('unsched-done').style.display = 'block';
+        }
+      };
+    });
+
+    document.getElementById('unsched-done').onclick = (e) => {
+      e.stopPropagation();
+      // Fill remaining with work
+      mc.querySelectorAll('.unsched-cell:not(.leisure)').forEach(cell => {
+        cell.textContent = '📝';
+        cell.classList.add('work');
+      });
+      Audio.build();
+
+      const workSlots = mc.querySelectorAll('.unsched-cell.work').length;
+      const leisureSlots = placedCount;
+
+      document.getElementById('unsched-hint').innerHTML = `<span style="color:#4CAF50">Leisure: ${leisureSlots} slots | Work: ${workSlots} slots</span>`;
+      document.getElementById('unsched-done').textContent = 'Continue';
+      document.getElementById('unsched-done').onclick = (e2) => {
+        e2.stopPropagation();
+        G.momentum = Math.min(100, G.momentum + 10);
+        G.confidence = Math.min(100, G.confidence + 10);
+        syncMeters();
+        mc.classList.remove('active');
+        resolve();
+      };
+    };
+  });
+}
+
+// --- Procrastination Equation ---
+function minigameEquation() {
+  return new Promise(resolve => {
+    const mc = document.getElementById('minigame-container');
+    mc.classList.add('active');
+    hideDialogue();
+
+    mc.innerHTML = `
+      <div class="eq-wrap">
+        <div style="color:#4CAF50;font-size:16px;font-weight:600;margin-bottom:4px;text-align:center">The Procrastination Equation</div>
+        <div style="color:#8899aa;font-size:11px;margin-bottom:12px;text-align:center">Piers Steel, 800+ studies</div>
+        <div class="eq-formula">Motivation = <strong>(Value x Expectancy)</strong> / <strong>(Impulsiveness x Delay)</strong></div>
+
+        <div class="eq-slider-group">
+          <label>VALUE <span id="val-display">50</span></label>
+          <input type="range" id="eq-value" min="10" max="100" value="50">
+          <div class="eq-tips">Tips: gamify it, connect to purpose, pair with music, make it interesting</div>
+        </div>
+
+        <div class="eq-slider-group">
+          <label>EXPECTANCY <span id="exp-display">50</span></label>
+          <input type="range" id="eq-expectancy" min="10" max="100" value="50">
+          <div class="eq-tips">Tips: small wins, past success, chunk tasks, celebrate progress</div>
+        </div>
+
+        <div class="eq-slider-group">
+          <label>IMPULSIVENESS <span id="imp-display">50</span></label>
+          <input type="range" id="eq-impulsiveness" min="10" max="100" value="50">
+          <div class="eq-tips">Tips: phone away, website blocker, clean desk, accountability partner</div>
+        </div>
+
+        <div class="eq-slider-group">
+          <label>DELAY <span id="del-display">50</span></label>
+          <input type="range" id="eq-delay" min="10" max="100" value="50">
+          <div class="eq-tips">Tips: artificial deadlines, daily goals, tell someone, hourly check-ins</div>
+        </div>
+
+        <div class="eq-risk-meter">
+          <div style="font-size:12px;color:#8899aa;margin-bottom:4px">Procrastination Risk</div>
+          <div class="eq-risk-bar">
+            <div class="eq-risk-fill" id="eq-risk-fill" style="width:50%;background:#FF8C42"></div>
+            <div class="eq-risk-label" id="eq-risk-label">Moderate</div>
+          </div>
+        </div>
+        <div style="text-align:center;margin-top:4px;font-size:11px;color:#556677">See? It's not willpower. It's engineering.</div>
+        <div class="life-cal-btn" id="eq-done" style="margin-top:12px;display:block;text-align:center">Got it. Let's go.</div>
+      </div>
+    `;
+
+    function updateEquation() {
+      const v = parseInt(document.getElementById('eq-value').value);
+      const e = parseInt(document.getElementById('eq-expectancy').value);
+      const i = parseInt(document.getElementById('eq-impulsiveness').value);
+      const d = parseInt(document.getElementById('eq-delay').value);
+
+      document.getElementById('val-display').textContent = v;
+      document.getElementById('exp-display').textContent = e;
+      document.getElementById('imp-display').textContent = i;
+      document.getElementById('del-display').textContent = d;
+
+      const motivation = (v * e) / (i * d);
+      const risk = Math.max(0, Math.min(100, 100 - motivation * 10));
+      const fill = document.getElementById('eq-risk-fill');
+      const label = document.getElementById('eq-risk-label');
+
+      fill.style.width = risk + '%';
+      if (risk > 70) { fill.style.backgroundColor = '#E74C3C'; label.textContent = 'HIGH RISK'; }
+      else if (risk > 40) { fill.style.backgroundColor = '#FF8C42'; label.textContent = 'Moderate'; }
+      else if (risk > 15) { fill.style.backgroundColor = '#4CAF50'; label.textContent = 'Low'; }
+      else { fill.style.backgroundColor = '#42A5F5'; label.textContent = 'MINIMAL'; }
+    }
+
+    ['eq-value','eq-expectancy','eq-impulsiveness','eq-delay'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateEquation);
+    });
+
+    document.getElementById('eq-done').onclick = (e) => {
+      e.stopPropagation();
+      G.momentum = Math.min(100, G.momentum + 10);
+      G.confidence = Math.min(100, G.confidence + 10);
+      syncMeters();
+      mc.classList.remove('active');
+      resolve();
+    };
+  });
+}
+
+// --- Reclaimed Week Comparison ---
+function minigameReclaimed() {
+  return new Promise(resolve => {
+    const mc = document.getElementById('minigame-container');
+    mc.classList.add('active');
+    hideDialogue();
+
+    mc.innerHTML = `
+      <div style="color:#FF8C42;font-size:16px;font-weight:600;margin-bottom:16px;text-align:center">The Reclaimed Week</div>
+      <div class="compare-wrap">
+        <div class="compare-col old">
+          <h4 style="color:#E74C3C">OLD WAY</h4>
+          <div class="compare-row">14 days total</div>
+          <div class="compare-row">12 days of guilt + avoidance</div>
+          <div class="compare-row">2 days of pure panic</div>
+          <div class="compare-row">1 all-nighter, 7 coffees</div>
+          <div class="compare-row">Sleep: destroyed</div>
+          <div class="compare-row">Relationships: 6 events missed</div>
+          <div class="compare-highlight" style="color:#E74C3C">★★☆☆☆ Mediocre</div>
+        </div>
+        <div class="compare-col new">
+          <h4 style="color:#4CAF50">NEW WAY</h4>
+          <div class="compare-row">14 days total</div>
+          <div class="compare-row">10 days of steady work</div>
+          <div class="compare-row">4 days of earned rest</div>
+          <div class="compare-row">0 all-nighters, 2 coffees</div>
+          <div class="compare-row">Sleep: 8 hours/night</div>
+          <div class="compare-row">Relationships: all events attended</div>
+          <div class="compare-highlight" style="color:#4CAF50">★★★★☆ Good</div>
+        </div>
+      </div>
+      <div style="text-align:center;margin-top:16px;color:#8899aa;font-size:13px;max-width:450px">
+        You reclaimed 12 days. Multiply that by every project for the next 30 years.
+      </div>
+      <div style="color:#556677;font-size:12px;margin-top:12px;cursor:pointer;text-align:center" id="reclaimed-done">(click to continue)</div>
+    `;
+
+    document.getElementById('reclaimed-done').onclick = (e) => { e.stopPropagation(); mc.classList.remove('active'); resolve(); };
+  });
+}
+
+// --- Life Calendar (reprise with SAVED framing) ---
+function minigameLifeCalendar() {
+  return new Promise(resolve => {
+    const mc = document.getElementById('minigame-container');
+    mc.classList.add('active');
+    hideDialogue();
+
+    const YEARS = 100;
+    const AGE = G.playerAge || 25;
+    const AVG = 73;
+    const name = G.playerName || '';
+
+    const tips = {};
+    if (AGE > 1) tips[1] = 'Learned to walk. First taste of freedom.';
+    if (AGE > 5) tips[5] = 'First day of school. Everything felt enormous.';
+    if (AGE > 10) tips[10] = 'Double digits. Still believed in magic.';
+    if (AGE > 13) tips[13] = 'Teenager. Knew everything about nothing.';
+    if (AGE > 16) tips[16] = 'First heartbreak. Or first triumph. Or both.';
+    if (AGE > 18) tips[18] = 'Adult. Legally. Emotionally? Debatable.';
+    if (AGE > 21) tips[21] = 'Twenty-one. The world was yours. Supposedly.';
+    if (AGE > 25) tips[25] = 'Quarter-life. Where did those years go?';
+    if (AGE > 30) tips[30] = 'Thirty. The plans you made at 20... how many happened?';
+    if (AGE > 40) tips[40] = 'Forty. Halfway through average. Halfway.';
+    if (AGE > 50) tips[50] = 'Half a century. Does it feel like it?';
+    tips[AGE] = 'YOU ARE HERE. This year. Right now. Ready to change.';
+    if (AGE < 40) tips[40] = 'Could master any skill by here. If you start now.';
+    if (AGE < 50) tips[50] = 'Fifty. What will you have built?';
+    if (AGE < 60) tips[60] = 'Sixty. Still time... and now you have the tools.';
+    tips[73] = 'Average life expectancy. But the years ahead are BETTER now.';
+    tips[80] = 'Eighty. Further than most. And you used it well.';
+    tips[90] = 'Ninety. Every year earned.';
+    tips[99] = 'A century. Almost nobody gets here.';
+
+    // Saved years: show years AGE+1 to AGE+5 as "saved" (represents reclaimed time)
+    const savedStart = AGE + 1;
+    const savedEnd = Math.min(AGE + 5, AVG);
+
+    mc.innerHTML = `
+      <div class="life-cal-wrap">
+        <div class="life-cal-title">${name ? name + ', look' : 'Look'} at what you've SAVED.</div>
+        <div class="life-cal-subtitle">In Part 1, we showed the squares you've lost. Now see what's been reclaimed.</div>
+        <div class="life-cal" id="life-cal-grid"></div>
+        <div class="life-cal-legend">
+          <div class="life-cal-legend-item"><div class="life-cal-legend-swatch" style="background:rgba(255,255,255,.12)"></div>Gone</div>
+          <div class="life-cal-legend-item"><div class="life-cal-legend-swatch" style="background:#4CAF50"></div>Now</div>
+          <div class="life-cal-legend-item"><div class="life-cal-legend-swatch" style="background:rgba(76,175,80,.35);border:1px solid rgba(76,175,80,.5)"></div>Saved</div>
+          <div class="life-cal-legend-item"><div class="life-cal-legend-swatch" style="background:rgba(76,175,80,.15)"></div>Expected</div>
+          <div class="life-cal-legend-item"><div class="life-cal-legend-swatch" style="background:rgba(255,215,0,.1)"></div>Bonus</div>
+        </div>
+        <div class="life-cal-btn" id="life-cal-done" style="display:none;margin-top:8px">Continue</div>
+      </div>
+    `;
+
+    const grid = document.getElementById('life-cal-grid');
+    let tooltip = null;
+    let hoverCount = 0;
+
+    for (let y = 0; y < YEARS; y++) {
+      const cell = document.createElement('div');
+      cell.className = 'life-cell';
+      cell.textContent = y;
+
+      if (y === AGE) cell.classList.add('current');
+      else if (y < AGE) cell.classList.add('lived');
+      else if (y >= savedStart && y <= savedEnd) cell.classList.add('saved');
+      else if (y < AVG) cell.classList.add('expected');
+      else cell.classList.add('lottery');
+
+      function showTip(e) {
+        hoverCount++;
+        let text;
+        if (tips[y]) { text = tips[y]; }
+        else if (y < AGE) { text = `Age ${y}. Gone.`; }
+        else if (y === AGE) { text = 'You are HERE.'; }
+        else if (y >= savedStart && y <= savedEnd) { text = `Age ${y}. Reclaimed. No more panic-wasted weeks.`; }
+        else if (y < AVG) { text = `Age ${y}. ${y - AGE} years from now. Yours to fill wisely.`; }
+        else { text = `Age ${y}. Bonus time -- if you're lucky.`; }
+
+        if (!tooltip) { tooltip = document.createElement('div'); tooltip.className = 'life-tooltip'; document.body.appendChild(tooltip); }
+        tooltip.textContent = text;
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        tooltip.style.left = Math.min(cx + 12, window.innerWidth - 200) + 'px';
+        tooltip.style.top = (cy - 40) + 'px';
+        tooltip.style.display = 'block';
+
+        if (hoverCount > 5) document.getElementById('life-cal-done').style.display = 'block';
+      }
+      cell.addEventListener('mouseenter', showTip);
+      cell.addEventListener('touchstart', (e) => { e.preventDefault(); showTip(e); }, { passive: false });
+      cell.addEventListener('mouseleave', () => { if (tooltip) tooltip.style.display = 'none'; });
+      cell.addEventListener('touchend', () => { setTimeout(() => { if (tooltip) tooltip.style.display = 'none'; }, 1200); });
+      cell.addEventListener('mousemove', (e) => {
+        if (tooltip && tooltip.style.display === 'block') {
+          tooltip.style.left = Math.min(e.clientX + 12, window.innerWidth - 200) + 'px';
+          tooltip.style.top = (e.clientY - 40) + 'px';
+        }
+      });
+
+      grid.appendChild(cell);
+    }
+
+    document.getElementById('life-cal-done').onclick = (e) => {
+      e.stopPropagation();
+      mc.classList.remove('active');
+      if (tooltip) { tooltip.remove(); tooltip = null; }
+      resolve();
+    };
+  });
+}
+
+// --- Positive Montage ---
+function showGoodMontage(days) {
+  return new Promise(async (resolve) => {
+    const mc = document.getElementById('minigame-container');
+    mc.classList.add('active');
+    hideDialogue();
+
+    for (const day of days) {
+      mc.innerHTML = `<div class="montage-day">
+        <div class="day-label">Day ${day.day}</div>
+        <div class="day-text">"${day.text}"</div>
+        <div class="day-result">${day.result}</div>
+      </div>`;
+      G.day = day.day;
+      G.momentum = Math.min(100, G.momentum + 8);
+      G.confidence = Math.min(100, G.confidence + 6);
+      syncMeters();
+      Audio.build();
+      await wait(2200);
+    }
+
+    mc.classList.remove('active');
+    resolve();
+  });
+}
+
+// ============================================================
+// SCENE FLOW
+// ============================================================
+
+function prepareScene() {
+  hideAllChars();
+  hideDialogue();
+  hideLabel();
+  document.getElementById('hud').classList.add('visible');
+  document.getElementById('minigame-container').classList.remove('active');
+  syncMeters();
+}
+
+// --- PROLOGUE: THE MORNING AFTER ---
+async function playPrologue() {
+  FX.setBg('linear-gradient(180deg, #0a0a15 0%, #12121e 100%)');
+  FX.darken(0.3);
+
+  await wait(800);
+  await say('narrator', 'You survived. Again.');
+  await wait(600);
+  await say('narrator', 'Submitted at 11:47 PM. 13 minutes before the deadline.');
+  await say('narrator', 'Mediocre quality. Body wrecked. Brain empty.');
+
+  showChar('monkey', 'state-sad');
+  await wait(400);
+  setMonkeyMouth('M 80,132 Q 100,122 120,132');
+  await say('monkey', '...I\'m sorry. I keep doing this.');
+  await wait(400);
+
+  showChar('rdm', 'state-frustrated');
+  setRdmMouth(90, 134, 110, 130);
+  await say('rdm', 'I can\'t keep pulling all-nighters. Something has to change.');
+
+  // Brief panic monster flashback
+  await say('narrator', 'The Panic Monster snores in the corner. Already asleep again.');
+  FX.flash('#E74C3C', 100);
+  await wait(300);
+  await say('narrator', 'It only wakes up for deadlines. Then disappears. Every time.');
+
+  await say('narrator', 'Let\'s see what the panic actually cost.');
+
+  hideAllChars();
+  await minigameDamageReport();
+
+  showChar('monkey', 'state-sad');
+  showChar('rdm', 'state-frustrated');
+
+  // New deadline arrives
+  FX.darken(0.15);
+  await say('narrator', `Then, an email arrives. A new ${P.taskFull}. Same ${P.authority}. 14 days.`);
+  Audio.alarm();
+  await wait(400);
+  await say('narrator', 'Here we go again. Unless...');
+
+  setRdmMouth(90, 130, 110, 130);
+  await say('rdm', 'Unless we try something completely different this time.');
+
+  monkeyNervous();
+  await say('monkey', 'Different... how?');
+
+  await say('rdm', 'No panic. No all-nighters. No guilt. A real system.');
+  await say('monkey', '...what if I can\'t do it?');
+  setRdmMouth(92, 128, 108, 126);
+  await say('rdm', 'We do it together. Monkey and decision-maker. Partners.');
+
+  await wait(600);
+  document.getElementById('hud').classList.add('visible');
+  syncMeters();
+}
+
+// --- ACT 1: THE RESET ---
+async function playAct1() {
+  prepareScene();
+  showLabel('DAY 1 — A DIFFERENT MORNING');
+  FX.setBg('linear-gradient(180deg, #1a2a3e 0%, #1e3a5f 100%)');
+  FX.darken(0);
+
+  showChar('monkey', 'state-nervous');
+  showChar('rdm', 'state-calm');
+
+  await say('narrator', 'Day 1. But this time, everything is different.');
+  await say('narrator', 'Procrastination isn\'t laziness. It\'s your brain avoiding pain.');
+  await say('narrator', 'A scientist named Piers Steel studied 800+ papers on procrastination and found a formula.');
+
+  await wait(400);
+  await say('narrator', 'Motivation = (Value x Expectancy) / (Impulsiveness x Delay)');
+  await say('narrator', 'We can change EVERY variable. Let\'s start.');
+  await wait(300);
+
+  // Environment Design
+  await say('rdm', 'First: the battlefield. If the phone is right there, you WILL check it.');
+  await say('rdm', 'We\'re not fighting your impulses. We\'re removing the triggers.');
+
+  hideAllChars();
+  await minigameDesignBattlefield();
+
+  showChar('monkey', 'state-hopeful');
+  showChar('rdm', 'state-calm');
+  await say('monkey', 'Wait... without distractions, I\'m actually... calmer?');
+  await say('rdm', 'That\'s the point. We lowered the Impulsiveness variable.');
+
+  // Identity shift
+  await wait(400);
+  await say('narrator', 'Here\'s the real secret from James Clear\'s Atomic Habits.');
+  await say('narrator', `Don't say "I have to ${P.taskVerb}." Say "I AM someone who ${P.taskVerb}s."`);
+  await say('monkey', 'Wait... I\'m not the villain of this story?');
+  await say('rdm', 'You never were. You\'re the energy. I\'m the direction. We need BOTH.');
+  setMonkeyMouth('M 80,125 Q 100,140 120,125');
+  await wait(400);
+
+  // Eat the Frog
+  await say('narrator', 'Now: Brian Tracy\'s "Eat That Frog." Do the hardest thing FIRST.');
+  await say('narrator', 'Here are today\'s tasks. Eat the biggest frog first.');
+
+  hideAllChars();
+  await minigameEatFrog();
+
+  showChar('monkey', 'state-excited');
+  showChar('rdm', 'state-calm');
+  await say('monkey', 'That\'s it? 25 minutes? I thought we had to do the WHOLE thing!');
+  await say('rdm', 'That\'s the 2-Minute Rule. The hardest part is starting. Starting is JUST 2 minutes.');
+  await say('monkey', '...I can do 2 minutes.');
+  setRdmMouth(92, 128, 108, 126);
+  await say('rdm', 'I know you can.');
+  Audio.hope();
+  await wait(600);
+}
+
+// --- ACT 2: THE FIRST WINS ---
+async function playAct2() {
+  prepareScene();
+  showLabel('DAYS 2 — 4');
+  FX.setBg('linear-gradient(180deg, #1a2e4a 0%, #1e4060 100%)');
+  FX.darken(0);
+
+  G.day = 2;
+  G.momentum = Math.max(G.momentum, 15);
+  G.confidence = Math.max(G.confidence, 10);
+  syncMeters();
+
+  // Positive montage
+  hideAllChars();
+  await showGoodMontage(P.montageGood);
+
+  showChar('monkey', 'state-excited');
+  showChar('rdm', 'state-calm');
+  G.day = 4;
+  syncMeters();
+
+  await say('monkey', 'Is this... momentum? Is this what momentum feels like?');
+  setRdmMouth(92, 128, 108, 126);
+  await say('rdm', 'Yes. This is what it feels like when we work together.');
+
+  // Pomodoro
+  await say('narrator', 'Time for the Pomodoro Technique. 25 minutes of work, then 5 minutes of EARNED rest.');
+  await say('narrator', 'Watch the difference between the Dark Playground and the Earned Playground.');
+
+  hideAllChars();
+  await minigamePomodoro();
+
+  showChar('monkey', 'state-excited');
+  showChar('rdm', 'state-calm');
+
+  // Plateau of Latent Potential
+  await say('narrator', `By Day 4, you might not see huge results yet. The ${P.document} is maybe 20% done.`);
+  await say('narrator', 'This is the Plateau of Latent Potential. Your effort is compounding underground.');
+  await say('narrator', 'Most people quit here. They expect linear results from exponential effort.');
+  await say('narrator', 'Don\'t quit. The breakthrough is coming.');
+
+  monkeyHopeful();
+  await say('monkey', 'So... we just keep going?');
+  await say('rdm', 'We just keep going.');
+  await wait(400);
+}
+
+// --- ACT 3: THE RELAPSE ---
+async function playAct3() {
+  prepareScene();
+  showLabel('DAY 5 — THE SLUMP');
+  FX.setBg('linear-gradient(180deg, #1a2040 0%, #1e2850 100%)');
+  FX.darken(0.1);
+
+  G.day = 5;
+  G.momentum = Math.max(G.momentum, 40);
+  G.confidence = Math.max(G.confidence, 35);
+  syncMeters();
+
+  showChar('monkey', 'state-nervous');
+  showChar('rdm', 'state-calm');
+
+  await say('monkey', 'I\'m BORED. The system worked for 4 days but now I want to--');
+  await say('monkey', 'The phone. Just 5 minutes. I can hear it CALLING to me.');
+
+  await say('narrator', 'Day 5. The test arrives. It always does.');
+
+  let relapseChoice = await choose([
+    { text: '📱 Check the phone -- just 5 minutes!', next: 'relapse', action: () => { G.relapsed = true; } },
+    { text: '🧠 Stick with the system', next: 'stick' },
+  ]);
+
+  if (relapseChoice === 'relapse' || G.relapsed) {
+    // SHAME SPIRAL
+    monkeyExcited();
+    await say('monkey', 'YES! Just a quick--');
+    await wait(300);
+
+    hideAllChars();
+    await minigameShamSpiral();
+
+    showChar('monkey', 'state-sad');
+    showChar('rdm', 'state-calm');
+    FX.darken(0);
+
+    // Never Miss Twice
+    await say('narrator', 'But here\'s what James Clear says in Atomic Habits:');
+    await say('narrator', '"Missing once is an accident. Missing twice is a pattern."');
+    await say('monkey', 'So I don\'t have to be PERFECT?');
+    await say('rdm', 'Perfect is the enemy of done. Get back up. That\'s all.');
+    await say('monkey', '...okay. I\'m getting back up.');
+    monkeyHopeful();
+    G.momentum = Math.max(0, G.momentum - 10);
+    G.confidence = Math.max(0, G.confidence - 5);
+    syncMeters();
+    Audio.hope();
+  } else {
+    // Stuck with system
+    rdmProud();
+    await say('rdm', 'You felt the pull. And you didn\'t follow it.');
+    monkeyHopeful();
+    await say('monkey', 'That was HARD.');
+    setRdmMouth(92, 128, 108, 126);
+    await say('rdm', 'I know. And I\'m proud of you.');
+    G.confidence = Math.min(100, G.confidence + 15);
+    syncMeters();
+    Audio.success();
+  }
+
+  await wait(400);
+
+  // The Unschedule
+  await say('narrator', 'Here\'s a counterintuitive trick from psychologist Neil Fiore.');
+  await say('narrator', 'Instead of scheduling work and hoping for leisure...');
+  await say('narrator', 'Schedule your LEISURE first. Then let work fill the gaps.');
+
+  hideAllChars();
+  await minigameUnschedule();
+
+  showChar('monkey', 'state-excited');
+  showChar('rdm', 'state-calm');
+  await say('monkey', 'Wait... I have LESS time to work but I\'m getting MORE done?');
+  await say('narrator', 'When you KNOW your fun is protected, the guilt vanishes. And without guilt, work doesn\'t feel like punishment.');
+  await say('narrator', 'Equation variable: Value goes UP. Work feels optional, not forced.');
+  await wait(400);
+}
+
+// --- ACT 4: THE EQUATION ---
+async function playAct4() {
+  prepareScene();
+  showLabel('DAYS 9 — 12');
+  FX.setBg('linear-gradient(180deg, #1a3050 0%, #1e4a6a 100%)');
+  FX.darken(0);
+
+  G.day = 9;
+  G.momentum = Math.max(G.momentum, 65);
+  G.confidence = Math.max(G.confidence, 60);
+  syncMeters();
+
+  showChar('monkey', 'state-excited');
+  showChar('rdm', 'state-calm');
+
+  await say('narrator', 'You\'ve been at this for 9 days. Let\'s look at what\'s happened.');
+  await say('narrator', 'Momentum is HIGH. Confidence is STRONG. Time is running but there\'s no panic.');
+
+  await say('narrator', 'Remember the Procrastination Equation? Let\'s see the full picture.');
+
+  hideAllChars();
+  await minigameEquation();
+
+  showChar('monkey', 'state-excited');
+  showChar('rdm', 'state-calm');
+
+  await say('narrator', 'See? It\'s not willpower. It\'s engineering.');
+  await wait(400);
+
+  // Day 12 — DONE
+  showLabel('DAY 12 — DONE');
+  G.day = 12;
+  G.momentum = Math.min(100, G.momentum + 15);
+  G.confidence = Math.min(100, G.confidence + 15);
+  syncMeters();
+
+  FX.setBg('linear-gradient(180deg, #1a3a5a 0%, #2a5070 100%)');
+  Audio.success2();
+  FX.flash('#4CAF50', 200);
+
+  await say('narrator', `Day 12. The ${P.task} is DONE. On time. No panic.`);
+  await wait(600);
+  await say('narrator', 'The silence. No Panic Monster. No all-nighter. No 11:47 PM submission.');
+  await say('narrator', `Just... done. With 2 days to spare.`);
+
+  showChar('human');
+  await wait(400);
+
+  monkeyHopeful();
+  await say('monkey', 'That felt... weird.');
+  setRdmMouth(92, 128, 108, 126);
+  await say('rdm', 'That felt NORMAL. That\'s what normal feels like.');
+  setMonkeyMouth('M 80,125 Q 100,145 120,125');
+  await say('monkey', 'I... I like normal.');
+
+  hideChar('human');
+  await say('narrator', `For the first time in years, the human sleeps 8 hours before a deadline.`);
+  await say('narrator', `${P.steadyWork}. No panic required.`);
+  Audio.hope();
+  await wait(600);
+}
+
+// --- ACT 5: THE BIGGER PICTURE ---
+async function playAct5() {
+  prepareScene();
+  FX.setBg('linear-gradient(180deg, #1a3050 0%, #2a5a7a 100%)');
+  FX.darken(0);
+  hideAllChars();
+  hideLabel();
+
+  G.day = 14;
+  G.momentum = Math.min(100, G.momentum + 10);
+  G.confidence = Math.min(100, G.confidence + 10);
+  syncMeters();
+
+  await say('narrator', 'In Part 1, we showed you the squares you\'ve lost.');
+  await say('narrator', 'Now look at what you\'ve SAVED.');
+  await wait(400);
+
+  await minigameLifeCalendar();
+
+  // Reclaimed Week
+  await say('narrator', 'Let\'s see the difference side by side.');
+  await minigameReclaimed();
+
+  showLabel('THE BIGGER PICTURE');
+
+  // Q2 protection
+  showChar('monkey', 'state-hopeful');
+  showChar('rdm', 'state-calm');
+
+  await say('narrator', 'The Panic Monster saved you from the thesis. It always saves you from DEADLINES.');
+  await say('narrator', 'But the most important things in life don\'t HAVE deadlines.');
+
+  FX.setBg('linear-gradient(180deg, #1a2e4a 0%, #1e4060 100%)');
+  Audio.sad();
+
+  for (const dream of P.q2dreams) {
+    await say('narrator', dream);
+    await wait(400);
+  }
+
+  await say('narrator', 'There\'s no Panic Monster for "become the person you want to be."');
+  await wait(400);
+  Audio.hope();
+  FX.setBg('linear-gradient(180deg, #1a3a5a 0%, #2a5a7a 50%, #3a6a8a 100%)');
+
+  await say('narrator', 'But the Monkey-RDM partnership? That CAN protect Quadrant 2.');
+  await say('narrator', 'Schedule your dreams like you schedule meetings. Because nobody else will.');
+
+  setMonkeyMouth('M 80,125 Q 100,148 120,125');
+  setRdmMouth(92, 126, 108, 124);
+
+  await say('monkey', 'So... we just keep doing this? Together?');
+  await say('rdm', 'Together. Every day. 2 minutes to start. Then momentum carries us.');
+  await say('monkey', '...I think I can do that.');
+  setRdmMouth(92, 126, 108, 124);
+  await say('rdm', 'I know you can.');
+
+  await wait(600);
+
+  // Final choice
+  await say('narrator', 'What will you do when you close this tab?');
+
+  await choose([
+    { text: '🎯 Start one Q2 habit today -- just 2 minutes', next: 'end' },
+    { text: '🤝 Commit to the partnership', next: 'end' },
+    { text: '✨ Both -- and close this tab to do it', next: 'end' },
+  ]);
+
+  monkeyProud();
+  rdmProud();
+  setMonkeyMouth('M 80,125 Q 100,148 120,125');
+  setRdmMouth(92, 126, 108, 124);
+  Audio.success2();
+
+  await say('monkey', 'So what do we do first?');
+  await say('rdm', 'Something that matters.');
+  await say('monkey', '...okay. But can we get a snack after?');
+  await say('rdm', 'An earned snack. Deal.');
+
+  Audio.hope();
+  await wait(1500);
+}
+
+async function showCredits() {
+  hideDialogue();
+  hideAllChars();
+  hideLabel();
+  document.getElementById('hud').classList.remove('visible');
+  const mc = document.getElementById('minigame-container');
+  mc.classList.add('active');
+  mc.innerHTML = `
+    <div class="credits-wrap">
+      <h2>The Monkey's Redemption</h2>
+      <p>A sequel to <em>"The Monkey in Your Brain"</em></p>
+      <p>Based on the Wait But Why series by <strong>Tim Urban</strong></p>
+      <p>Inspired by <a href="https://ncase.me/anxiety/" target="_blank" style="color:#4CAF50"><em>Adventures With Anxiety</em></a> by <strong>Nicky Case</strong></p>
+      <p style="margin-top:16px;font-size:12px;color:#556677">
+        Strategies from:<br>
+        <strong>Atomic Habits</strong> (James Clear)<br>
+        <strong>Eat That Frog</strong> (Brian Tracy)<br>
+        <strong>The Now Habit</strong> (Neil Fiore)<br>
+        <strong>The Procrastination Equation</strong> (Piers Steel)<br>
+        Stories from real procrastinators on Reddit
+      </p>
+      <p style="margin-top:16px;font-size:13px;color:#8899aa">
+        Read the originals:<br>
+        <a href="https://waitbutwhy.com/2013/10/why-procrastinators-procrastinate.html" target="_blank"><em>"Why Procrastinators Procrastinate"</em></a><br>
+        <a href="https://waitbutwhy.com/2015/03/procrastination-matrix.html" target="_blank"><em>"The Procrastination Matrix"</em></a><br>
+        on Wait But Why.
+      </p>
+      <p style="margin-top:24px;font-size:14px;color:#ccc">
+        Vibecoded by <strong>Shivam Soni</strong><br>
+        <span style="font-size:12px;color:#8899aa">Supported by <strong>Abhishek Jaiswal</strong></span>
+      </p>
+      <div class="credits-closer">${G.playerName ? G.playerName + ', now' : 'Now'} close this tab and go do the thing. You know which one.</div>
+    </div>
+  `;
+}
+
+// Full story
+async function playFullGame() {
+  resetState();
+  await playPrologue();
+  saveSession('act1');
+  await playAct1();
+  saveSession('act2');
+  await playAct2();
+  saveSession('act3');
+  await playAct3();
+  saveSession('act4');
+  await playAct4();
+  saveSession('act5');
+  await playAct5();
+  clearSession();
+  await showCredits();
+}
+
+// Jump to chapter
+async function playFromChapter(chapter) {
+  resetState();
+  document.getElementById('chapter-select').classList.remove('active');
+  document.getElementById('title-screen').style.display = 'none';
+  document.getElementById('hud').classList.add('visible');
+
+  if (chapter === 'prologue') {
+    await playPrologue(); await playAct1(); await playAct2(); await playAct3(); await playAct4(); await playAct5();
+  } else if (chapter === 'act1') {
+    G.day = 1; syncMeters();
+    await playAct1(); await playAct2(); await playAct3(); await playAct4(); await playAct5();
+  } else if (chapter === 'act2') {
+    G.day = 2; G.momentum = 20; G.confidence = 15; syncMeters();
+    await playAct2(); await playAct3(); await playAct4(); await playAct5();
+  } else if (chapter === 'act3') {
+    G.day = 5; G.momentum = 40; G.confidence = 35; syncMeters();
+    await playAct3(); await playAct4(); await playAct5();
+  } else if (chapter === 'act4') {
+    G.day = 9; G.momentum = 65; G.confidence = 60; syncMeters();
+    await playAct4(); await playAct5();
+  } else if (chapter === 'act5') {
+    G.day = 12; G.momentum = 85; G.confidence = 80; syncMeters();
+    await playAct5();
+  }
+  await showCredits();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function resizeGame() {
+  const game = document.getElementById('game');
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  if (w <= 600) {
+    game.style.removeProperty('--scale');
+    game.style.height = '';
+  } else {
+    const scaleX = w / 800;
+    const scaleY = h / 600;
+    const scale = Math.min(scaleX, scaleY, 1.5);
+    game.style.setProperty('--scale', scale);
+    game.style.height = '600px';
+  }
+}
+
+window.addEventListener('resize', resizeGame);
+resizeGame();
+
+// Check for saved session
+const saved = loadSession();
+if (saved) {
+  const chapterNames = { act1:'Act 1', act2:'Act 2', act3:'Act 3', act4:'Act 4', act5:'Act 5' };
+  const btn = document.getElementById('btn-continue');
+  const mins = Math.round((Date.now() - saved.ts) / 60000);
+  btn.textContent = `Continue Story (${chapterNames[saved.chapter] || saved.chapter}${mins > 0 ? ', ' + mins + 'm ago' : ''})`;
+  btn.style.display = 'block';
+}
+
+// Title screen -- Continue
+document.getElementById('btn-continue').addEventListener('click', (e) => {
+  e.stopPropagation();
+  Audio.select();
+  const save = loadSession();
+  if (!save) { location.reload(); return; }
+  Object.assign(G, save.state);
+  G.persona = save.persona || 'student';
+  P = PERSONAS[G.persona] || PERSONAS.student;
+  clearSession();
+  document.getElementById('title-screen').classList.add('hidden');
+  document.getElementById('title-screen').style.display = 'none';
+  document.getElementById('hud').classList.add('visible');
+  syncMeters();
+  (async () => {
+    if (save.chapter === 'act1') { await playAct1(); saveSession('act2'); await playAct2(); saveSession('act3'); await playAct3(); saveSession('act4'); await playAct4(); saveSession('act5'); await playAct5(); }
+    else if (save.chapter === 'act2') { await playAct2(); saveSession('act3'); await playAct3(); saveSession('act4'); await playAct4(); saveSession('act5'); await playAct5(); }
+    else if (save.chapter === 'act3') { await playAct3(); saveSession('act4'); await playAct4(); saveSession('act5'); await playAct5(); }
+    else if (save.chapter === 'act4') { await playAct4(); saveSession('act5'); await playAct5(); }
+    else if (save.chapter === 'act5') { await playAct5(); }
+    clearSession();
+    await showCredits();
+  })();
+});
+
+// Title screen -- Start Story
+document.getElementById('btn-start').addEventListener('click', (e) => {
+  e.stopPropagation();
+  Audio.click();
+  clearSession();
+  document.getElementById('title-screen').classList.add('hidden');
+  document.getElementById('player-input').classList.add('active');
+  setTimeout(() => document.getElementById('input-name').focus(), 400);
+});
+
+// Title screen -- Browse Acts
+document.getElementById('btn-chapters').addEventListener('click', (e) => {
+  e.stopPropagation();
+  Audio.click();
+  document.getElementById('title-screen').classList.add('hidden');
+  setTimeout(() => {
+    document.getElementById('title-screen').style.display = 'none';
+    document.getElementById('chapter-select').classList.add('active');
+  }, 400);
+});
+
+// Back to title
+document.getElementById('btn-back-title').addEventListener('click', () => {
+  Audio.click();
+  document.getElementById('chapter-select').classList.remove('active');
+  document.getElementById('title-screen').style.display = '';
+  document.getElementById('title-screen').classList.remove('hidden');
+});
+
+// Chapter select -> persona
+let pendingChapter = null;
+document.querySelectorAll('.chapter-btn[data-chapter]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    Audio.select();
+    pendingChapter = btn.dataset.chapter;
+    G.playerName = '';
+    G.playerAge = 25;
+    document.getElementById('chapter-select').classList.remove('active');
+    document.getElementById('persona-select').classList.add('active');
+    document.querySelectorAll('.persona-btn[data-persona]').forEach(pb => {
+      pb.onclick = () => {
+        const pid = pb.dataset.persona;
+        G.persona = pid;
+        P = PERSONAS[pid] || PERSONAS.student;
+        Audio.select();
+        document.getElementById('persona-select').classList.remove('active');
+        document.getElementById('title-screen').style.display = 'none';
+        playFromChapter(pendingChapter);
+        pendingChapter = null;
+        document.querySelectorAll('.persona-btn[data-persona]').forEach(b2 => { b2.onclick = null; });
+      };
+    });
+  });
+});
+
+// Player input -> persona selection
+document.getElementById('btn-go').addEventListener('click', () => {
+  const name = document.getElementById('input-name').value.trim();
+  const age = parseInt(document.getElementById('input-age').value) || 25;
+  G.playerName = name;
+  G.playerAge = Math.max(10, Math.min(99, age));
+  Audio.select();
+  document.getElementById('player-input').classList.remove('active');
+  document.getElementById('persona-select').classList.add('active');
+});
+
+// Persona selection -> start game
+document.querySelectorAll('.persona-btn[data-persona]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const pid = btn.dataset.persona;
+    G.persona = pid;
+    P = PERSONAS[pid] || PERSONAS.student;
+    Audio.select();
+    document.getElementById('persona-select').classList.remove('active');
+    document.getElementById('title-screen').style.display = 'none';
+    playFullGame();
+  });
+});
+
+// Enter key shortcuts
+document.getElementById('input-age').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('btn-go').click();
+});
+document.getElementById('input-name').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('input-age').focus();
+});
+</script>
+</body>
+</html>
