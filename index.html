@@ -993,12 +993,12 @@ function minigameDesignBattlefield() {
     hideDialogue();
 
     const items = [
-      { emoji: '📱', label: 'Phone', x: '75%', y: '15%', tip: 'Phone → another room' },
-      { emoji: '📺', label: 'TV Remote', x: '8%', y: '55%', tip: 'Remote → drawer' },
-      { emoji: '🍿', label: 'Snacks', x: '70%', y: '70%', tip: 'Snacks → kitchen' },
-      { emoji: '📚', label: 'Random books', x: '15%', y: '20%', tip: 'Books → shelf' },
-      { emoji: '🎮', label: 'Controller', x: '55%', y: '55%', tip: 'Controller → closet' },
-      { emoji: '💻', label: 'Social tabs', x: '35%', y: '10%', tip: 'Tabs → closed' },
+      { emoji: '📱', label: 'Phone', tip: 'Phone → another room' },
+      { emoji: '📺', label: 'TV Remote', tip: 'Remote → drawer' },
+      { emoji: '🍿', label: 'Snacks', tip: 'Snacks → kitchen' },
+      { emoji: '📚', label: 'Random books', tip: 'Books → shelf' },
+      { emoji: '🎮', label: 'Controller', tip: 'Controller → closet' },
+      { emoji: '💻', label: 'Social tabs', tip: 'Tabs → closed' },
     ];
 
     let removed = 0;
@@ -1006,11 +1006,10 @@ function minigameDesignBattlefield() {
     mc.innerHTML = `
       <div style="color:#8899aa;font-size:13px;margin-bottom:8px;text-align:center">Click distractions to remove them from your workspace</div>
       <div style="color:#556677;font-size:11px;margin-bottom:12px;text-align:center">Impulsiveness: <span id="imp-var" style="color:#E74C3C;font-weight:700">HIGH</span></div>
-      <div class="desk-area" id="desk-area">
-        <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:48px;opacity:.15">🖥️</div>
-        ${items.map((it,i) => `<div class="desk-item" data-idx="${i}" style="left:${it.x}px;top:${it.y}px" title="${it.tip}">${it.emoji}<div style="font-size:9px;color:#8899aa;text-align:center">${it.label}</div></div>`).join('')}
-        <div class="desk-clean-label" id="desk-status">messy workspace</div>
+      <div class="desk-area" id="desk-area" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:16px;align-items:center;justify-items:center;height:auto;min-height:200px">
+        ${items.map((it,i) => `<div class="desk-item" data-idx="${i}" title="${it.tip}" style="position:relative;text-align:center;padding:12px 8px;border:1px solid rgba(255,255,255,.1);border-radius:8px;background:rgba(255,255,255,.03);width:100%;cursor:pointer"><span style="font-size:28px">${it.emoji}</span><div style="font-size:9px;color:#8899aa;margin-top:4px">${it.label}</div></div>`).join('')}
       </div>
+      <div id="desk-status" style="text-align:center;color:#556677;font-size:12px;margin-top:8px">messy workspace</div>
     `;
 
     mc.querySelectorAll('.desk-item').forEach(el => {
